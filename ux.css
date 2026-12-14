@@ -144,7 +144,6 @@ body{background:var(--yd-bg);color:var(--yd-ink);font-family:"IBM Plex Sans Thai
 .site-header{background:var(--yd-navy);border-bottom:0;box-shadow:0 2px 16px rgba(15,42,68,.16)}
 .site-head-inner{min-height:64px}
 .brand{gap:10px}
-.brand::before{content:"Y";width:36px;height:36px;display:grid;place-items:center;flex:none;border-radius:10px;background:#fff;color:var(--yd-navy);font-weight:800;font-size:18px;line-height:1}
 .primary-nav{gap:6px}
 .primary-nav a{padding:8px 12px;border-radius:999px;color:#d7e3ee;font-weight:600}
 .primary-nav a:hover,.primary-nav a:focus-visible{background:rgba(255,255,255,.1);text-decoration:none;color:#fff}
