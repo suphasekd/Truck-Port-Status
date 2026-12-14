@@ -402,6 +402,7 @@ body[data-page="port"] #icdDashboard,body[data-page="port"] #reportAnchor,body[d
 
 <div class="muted" style="text-align:center;margin:18px 0"><span class="sync-state pending" id="syncStatus" role="status" aria-live="polite">กำลังโหลดข้อมูลล่าสุด…</span><button type="button" class="sync-retry" id="syncRetry" hidden>ลองใหม่</button></div>
 </main>
+<script src="js/operation-lines.js"></script>
 <script>
 'use strict';
 
@@ -797,8 +798,8 @@ const ORDER={jam:0,busy:1,clear:2};
 function dashboard(kind){
   const zs=kind==='icd'?ICD_ZONES:PORT_ZONES;
   const prefix=kind==='icd'?'icd':'port';
-  const rows=zs.map(z=>({z,r:latest(z)})).filter(x=>x.r&&LABEL[x.r.status]);
-  const c={clear:0,busy:0,jam:0};rows.forEach(x=>c[x.r.status]++);
+  const rows=zs.map(z=>({z,r:latest(z)})).filter(x=>x.r&&(LABEL[x.r.status]||x.r.status==='unknown'));
+  const c={clear:0,busy:0,jam:0};rows.forEach(x=>{if(c[x.r.status]!=null)c[x.r.status]++;});
   const queueCounts=rows.map(x=>x.r.details&&x.r.details.insideQueueCount).filter(v=>typeof v==='number'&&Number.isFinite(v));
   const queueTotal=queueCounts.length?queueCounts.reduce((a,b)=>a+b,0):null;
   const queueMax=queueCounts.length?Math.max(...queueCounts):null;
@@ -808,12 +809,12 @@ function dashboard(kind){
   if(!rows.length){const offline=$('syncStatus')&&$('syncStatus').classList.contains('offline');$(prefix+'Table').innerHTML='<div class="empty">'+(cloudReady||offline?'ยังไม่มีรายงานในช่วง '+STALE_HOURS+' ชั่วโมงที่ผ่านมา':'กำลังโหลด…')+'</div>';return;}
   const isDepot=kind==='icd';
   const head=isDepot?'<th>ลานตู้ / บริษัท</th><th>พื้นที่</th>':'<th>โซน</th><th>ประเภท</th>';
-  const body=rows.map(x=>{const f=FACILITIES[x.z],queue=x.r.details&&x.r.details.insideQueueCount;return `<tr data-z="${esc(x.z)}"><td><b>${esc(isDepot?f.short:x.z)}</b></td><td>${esc(isDepot?f.city:PORT_TYPES[x.z])}</td><td><i class="dot ${esc(x.r.status)}"></i>${esc(LABEL[x.r.status])}</td><td>${queue==null?'-':esc(queue)+' คิว'}</td><td>${ago(x.r.t)}</td></tr>`;}).join('');
+  const body=rows.map(x=>{const f=FACILITIES[x.z],queue=x.r.details&&x.r.details.insideQueueCount;return `<tr data-z="${esc(x.z)}"><td><b>${esc(isDepot?f.short:x.z)}</b></td><td>${esc(isDepot?f.city:PORT_TYPES[x.z])}</td><td><i class="dot ${esc(x.r.status)}"></i>${esc(LABEL[x.r.status]||(x.r.status==='unknown'?'ไม่ระบุ':''))}</td><td>${queue==null?'-':esc(queue)+' คิว'}</td><td>${ago(x.r.t)}</td></tr>`;}).join('');
   $(prefix+'Table').innerHTML='<table><thead><tr>'+head+'<th>สถานะ</th><th>คิวในท่า</th><th>อัปเดต</th></tr></thead><tbody>'+body+'</table>';
 }
 function summary(){
   const c={jam:0,busy:0,clear:0};let n=0;
-  ALL_ZONES.forEach(z=>{const r=latest(z);if(r&&LABEL[r.status]){c[r.status]++;n++;}});
+  ALL_ZONES.forEach(z=>{const r=latest(z);if(r&&(LABEL[r.status]||r.status==='unknown')){if(c[r.status]!=null)c[r.status]++;n++;}});
   $('summary').innerHTML=n?'<span><i class="dot jam"></i>หนาแน่น '+c.jam+'</span><span><i class="dot busy"></i>ปานกลาง '+c.busy+'</span><span><i class="dot clear"></i>คล่องตัว '+c.clear+'</span><span class="muted"><i class="dot none"></i>ไม่มีรายงาน '+(ALL_ZONES.length-n)+'</span>':'<span class="muted">'+((cloudReady||($('syncStatus')&&$('syncStatus').classList.contains('offline')))?'ยังไม่มีรายงานใน '+STALE_HOURS+' ชั่วโมงที่ผ่านมา':'กำลังโหลด…')+'</span>';
 }
 function dots(){
@@ -828,12 +829,22 @@ function highlightOperationText(text){
   html=html.replace(/หางเปล่า|ตู้เปล่า/gi,m=>'<span class="hl-empty">'+m+'</span>');
   html=html.replace(/เรือปฏิบัติงาน|รับตู้หนัก|รับตู้เปล่า/gi,m=>'<span class="hl-container">'+m+'</span>');
   html=html.replace(/[\(（]\s*(\d+)\s*[)）]/g,'<span class="hl-count">($1)</span>');
-  html=html.replace(/(\d+)\s*(คัน|สาย)/g,'<span class="hl-count">$1</span> $2');
+  html=html.replace(/(\d+)\s*(คัน|สาย|คิว|แถว|ช่อง)/g,'<span class="hl-count">$1</span> $2');
   return html;
 }
 
 function analyzeOperationLine(text){
-  const match=String(text).match(/[\(（]\s*(\d[\d,]*)\s*[)）]\s*คัน|(\d[\d,]*)\s*คัน/i);
+  const source=String(text);
+  if(/ไม่มีคิว/.test(source)&&!/คัน/.test(source)){
+    const types=[];
+    if(/หางหนัก/.test(source))types.push('หางหนัก');
+    else if(/ตู้หนัก/.test(source))types.push('ตู้หนัก');
+    if(/หางเปล่า/.test(source))types.push('หางเปล่า');
+    else if(/ตู้เปล่า/.test(source))types.push('ตู้เปล่า');
+    if(!types.length)types.push('คิว');
+    return{count:0,status:'clear',suffix:' ('+types.map(type=>type+': '+LABEL.clear).join(' · ')+')'};
+  }
+  const match=source.match(/[\(（]\s*(\d[\d,]*)\s*[)）]\s*คัน|(\d[\d,]*)\s*คัน/i);
   if(!match)return{count:null,status:'clear',suffix:''};
   const count=Number(String(match[1]||match[2]).replace(/,/g,''));
   const status=count<=10?'clear':count<=21?'busy':'jam';
@@ -849,11 +860,9 @@ function renderPortReportBoard(){
   const board=$('operationBoard');
   if(!board)return;
   const newestByZone=new Map();
-  const cutoff=Date.now()-3*60*60*1000;
-  allReports().forEach(r=>{
-    if(r.category!=='port'||r.t<cutoff)return;
-    const previous=newestByZone.get(r.zone);
-    if(!previous||r.t>previous.t)newestByZone.set(r.zone,r);
+  [...PORT_ZONES,...(typeof EXTRA_PORT_ZONES==='undefined'?[]:EXTRA_PORT_ZONES)].forEach(z=>{
+    const r=latest(z);
+    if(r)newestByZone.set(z,r);
   });
   const reports=[...newestByZone.entries()].map(([z,r])=>({z,r}));
   if(!reports.length){
@@ -895,17 +904,55 @@ function renderPortReportBoard(){
     if(details.emptyRoad!=null)structuredItems.push('หางเปล่าบนถนน ('+details.emptyRoad+' คัน)');
     lane('หางเปล่า',details.emptyLane,details.emptyLaneRows,details.emptyLanePer);
     if(details.specialQueue!==undefined)structuredItems.push('คิวพิเศษ: '+(details.specialQueue||'ไม่มีแถว'));
-    const lines=[...(operationItems.length?operationItems:structuredItems)];
-    if(!lines.length&&r.note)lines.push('หมายเหตุ: '+r.note);
+    if(Array.isArray(details.lanes))details.lanes.forEach(lane=>{
+      const bits=[];
+      if(lane.count!=null&&lane.count!=='')bits.push(lane.count+' คัน');
+      if(lane.location)bits.push(lane.location);
+      if(lane.state)bits.push(lane.state);
+      structuredItems.push((lane.label||'เลน')+(bits.length?' '+bits.join(' '):''));
+    });
+    if(details.ships!=null&&details.ships!=='')structuredItems.push('เรือปฏิบัติงาน '+details.ships+' '+(details.shipUnit||'ลำ'));
+    const staffGates=details.gates||{};
+    if(staffGates.in!=null||staffGates.out!=null){
+      const g=[];
+      if(staffGates.in!=null)g.push('เข้า '+staffGates.in+' ช่อง');
+      if(staffGates.out!=null)g.push('ออก '+staffGates.out+' ช่อง');
+      structuredItems.push('เปิดเกท '+g.join(' '));
+    }
+    (staffGates.lanes||[]).forEach(lane=>structuredItems.push((lane.label||'เกท')+(lane.count!=null?' '+lane.count+' ช่อง':'')));
+    if(details.dg)structuredItems.push('DG '+details.dg);
+    const rawLines=[...(operationItems.length?operationItems:structuredItems)];
+    let lines=rawLines.length?rawLines:(r.note?[r.note]:[]);
+    if(typeof YardTHOperationLines!=='undefined')lines=lines.reduce((out,line)=>out.concat(YardTHOperationLines.splitOperationNote(line)||[]),[]);
     if(r.wait!=null)lines.push('เวลารอประมาณ '+fmtWait(r.wait));
-    const items=lines.map((text,i)=>{
+    const lineRank=line=>{
+      const s=String(line);
+      if((/หางหนัก|ตู้หนัก/.test(s))&&!/หางเปล่า|ตู้เปล่า/.test(s))return 10;
+      if(/หางเปล่า|ตู้เปล่า/.test(s))return 20;
+      if(/คิว(?:รถ)?ในท่า/.test(s)&&!/นอก/.test(s))return 30;
+      if(/ปฏิบัติงานเรือ|เรือปฏิบัติงาน/.test(s))return 40;
+      if(/เกท/.test(s))return 50;
+      if(/^DG\b|สินค้าอันตราย/.test(s))return 60;
+      if(/^หมายเหตุ|^เวลารอ/.test(s))return 90;
+      return 70;
+    };
+    lines=lines.map((line,i)=>({line,i,rank:lineRank(line)})).sort((a,b)=>a.rank-b.rank||a.i-b.i).map(item=>item.line);
+    let nextNo=1;
+    const items=lines.map(text=>{
       const numbered=String(text).match(/^(\d+(?:\.\d+)*)\.?[\s)]*(.*)$/);
-      const no=numbered?numbered[1]:(i+1);
+      let no;
+      if(numbered){
+        no=numbered[1];
+        const top=Number(no.split('.')[0]);
+        if(Number.isFinite(top))nextNo=Math.max(nextNo,top+1);
+      }else no=String(nextNo++);
       const body=numbered?numbered[2]:text;
       const line=analyzeOperationLine(body);
-      return '<div class="operation-item"><span class="operation-index">'+no+'</span>'+highlightOperationText(body)+(line.suffix?'<strong class="operation-status '+line.status+'">'+esc(line.suffix)+'</strong>':'')+'</div>';
+      return '<div class="operation-item"><span class="operation-index">'+no+'</span><span class="operation-body">'+highlightOperationText(body)+(line.suffix?'<strong class="operation-status '+line.status+'">'+esc(line.suffix)+'</strong>':'')+'</span></div>';
     }).join('')||'<div class="operation-item">ไม่มีรายละเอียดเพิ่มเติม</div>';
-    return '<article class="operation-card"><h3>สถานการณ์ '+esc(z)+(LABEL[status]?' · '+esc(LABEL[status]):'')+' · '+esc(reportTime(r))+'</h3>'+items+'</article>';
+    const pill='<span class="status-pill '+(LABEL[status]?status:'unknown')+'">'+esc(LABEL[status]||'ไม่ระบุ')+'</span>';
+    const badge=r.source==='staff'?'<span class="staff-badge">ยืนยันโดยเจ้าหน้าที่</span>':'';
+    return '<article class="operation-card"><h3><span class="operation-title">สถานการณ์ '+esc(z)+'</span>'+pill+badge+'<span class="operation-time">'+esc(reportTime(r))+'</span></h3>'+items+'</article>';
   }).join('');
 }
 
@@ -1190,5 +1237,7 @@ schedulePoll();
 </script>
 <script src="site-header.js"></script>
 <script src="ux.js"></script>
+<script src="js/status-config.js"></script>
+<script src="js/yardth-reports.js"></script>
 </body>
 </html>
