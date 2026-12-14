@@ -353,11 +353,11 @@ body[data-page="report"] #portSystem,body[data-page="report"] #portDashboard,bod
 <div class="report" id="reportAnchor">
   <section class="card">
     <div class="report-heading"><h2>รายงานสถานการณ์</h2><div class="muted">ข้อมูลจากคนขับและเจ้าหน้าที่เข้าที่เดียวกัน</div></div>
-    <div class="report-today"><div class="today-head"><b>รายงานวันนี้</b><strong id="reportCount" title="จำนวนรายงานที่ส่งเข้าระบบแล้ววันนี้ ไม่นับแบบฟอร์มที่ยังไม่กดส่ง">…</strong></div></div>
     <div class="report-modes" id="reportModes" role="tablist" aria-label="วิธีรายงาน">
-      <button type="button" class="report-mode" id="modeDriver" role="tab" aria-selected="true" aria-controls="driverPanel">คนขับ: รายงานด่วน</button>
-      <button type="button" class="report-mode" id="modeStaff" role="tab" aria-selected="false" aria-controls="staffPanel" tabindex="-1">เจ้าหน้าที่: วางข้อความ</button>
+      <button type="button" class="report-mode" id="modeDriver" role="tab" aria-selected="true" aria-controls="driverPanel"><span class="mode-name">คนขับ</span><span class="mode-sub">รายงานด่วน</span></button>
+      <button type="button" class="report-mode" id="modeStaff" role="tab" aria-selected="false" aria-controls="staffPanel" tabindex="-1"><span class="mode-name">เจ้าหน้าที่</span><span class="mode-sub">วางข้อความ</span></button>
     </div>
+    <div class="report-today"><div class="today-head"><b>รายงานวันนี้</b><strong id="reportCount" title="จำนวนรายงานที่ส่งเข้าระบบแล้ววันนี้ ไม่นับแบบฟอร์มที่ยังไม่กดส่ง">…</strong></div></div>
 
     <div id="driverPanel" role="tabpanel" aria-labelledby="modeDriver">
       <p class="field-hint" id="driverHint">แตะโซนท่าเรือ แล้วแตะสถานะ จากนั้นกดส่ง</p>
