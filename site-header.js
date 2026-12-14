@@ -1,4 +1,19 @@
 (() => {
+  if (!document.querySelector('link[data-yd-font]')) {
+    const font = document.createElement('link');
+    font.rel = 'stylesheet';
+    font.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap';
+    font.setAttribute('data-yd-font', '1');
+    document.head.appendChild(font);
+  }
+
+  if (!document.querySelector('.site-footer')) {
+    const footer = document.createElement('footer');
+    footer.className = 'site-footer';
+    footer.innerHTML = '<div class="site-footer-inner"><strong>YARDTH.COM</strong><nav aria-label="ท้ายหน้า"><a href="TruckPort_Status_updated.html">หน้าหลัก</a><a href="YardTH_Port.html">สถานการณ์ท่าเรือ</a><a href="YardTH_ICD.html">ลานตู้</a><a href="YardTH_Report.html">รายงาน</a><a href="YardTH_Report.html?mode=staff">วางข้อความเจ้าหน้าที่</a><a href="YardTH_News.html">ข่าวสาร</a><a href="YardTH_Customs.html">รหัสศุลกากร</a></nav><p>สถานะมาจากคนขับและเจ้าหน้าที่ ใช้ประกอบการเดินทาง และควรโทรยืนยันก่อนออกเดินทาง</p></div>';
+    document.body.appendChild(footer);
+  }
+
   const menuToggle = document.getElementById('systemMenuToggle');
   const systemMenu = document.getElementById('systemMenu');
   if (!menuToggle || !systemMenu) return;
@@ -19,11 +34,11 @@
     else nav.appendChild(link);
   });
 
-  menuToggle.addEventListener('click', () => {
+  menuToggle.addEventListener('click', event => {
+    event.stopPropagation();
     systemMenu.hidden = !systemMenu.hidden;
     menuToggle.setAttribute('aria-expanded', String(!systemMenu.hidden));
     menuToggle.setAttribute('aria-label', systemMenu.hidden ? 'เปิดเมนูระบบ' : 'ปิดเมนูระบบ');
-    if (!systemMenu.hidden) systemMenu.querySelector('a').focus();
   });
   systemMenu.addEventListener('click', event => {
     if (event.target.closest('a')) closeSystemMenu();

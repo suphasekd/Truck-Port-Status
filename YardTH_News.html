@@ -1213,12 +1213,6 @@ $('quickSearchForm').addEventListener('submit',e=>{
   $('portCodeSearch').value=query;portCodeQuery=query;portCodeShowAll=false;renderPortCodes();
   $('customsCodes').scrollIntoView({behavior:'smooth',block:'start'});
 });
-const menuToggle=$('systemMenuToggle'),systemMenu=$('systemMenu');
-function closeSystemMenu(){systemMenu.hidden=true;menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label','เปิดเมนูระบบ');}
-menuToggle.addEventListener('click',()=>{systemMenu.hidden=!systemMenu.hidden;menuToggle.setAttribute('aria-expanded',String(!systemMenu.hidden));menuToggle.setAttribute('aria-label',systemMenu.hidden?'เปิดเมนูระบบ':'ปิดเมนูระบบ');if(!systemMenu.hidden)systemMenu.querySelector('a').focus();});
-systemMenu.addEventListener('click',e=>{if(e.target.closest('a'))closeSystemMenu();});
-document.addEventListener('click',e=>{if(!systemMenu.hidden&&!e.target.closest('.head-actions'))closeSystemMenu();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!systemMenu.hidden){closeSystemMenu();menuToggle.focus();}});
 let dTimer=null;
 $('depotSearch').addEventListener('input',e=>{clearTimeout(dTimer);dTimer=setTimeout(()=>{depotQ=e.target.value;depotShown=DEPOT_PAGE;renderDepots();},150);});
 $('depotMore').addEventListener('click',()=>{depotShown+=DEPOT_PAGE;renderDepots();});
@@ -1250,6 +1244,7 @@ setupSelect();dots();render('A0');renderPortCodes();syncFromSheet(true);
 setInterval(()=>{dots();render(cur);},60000);
 schedulePoll();
 </script>
+<script src="site-header.js"></script>
 <script src="ux.js"></script>
 <script src="js/status-config.js"></script>
 <script src="js/yardth-reports.js"></script>
