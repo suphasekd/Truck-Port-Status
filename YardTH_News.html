@@ -911,8 +911,8 @@ const ORDER={jam:0,busy:1,clear:2};
 function dashboard(kind){
   const zs=kind==='icd'?ICD_ZONES:PORT_ZONES;
   const prefix=kind==='icd'?'icd':'port';
-  const rows=zs.map(z=>({z,r:latest(z)})).filter(x=>x.r&&LABEL[x.r.status]);
-  const c={clear:0,busy:0,jam:0};rows.forEach(x=>c[x.r.status]++);
+  const rows=zs.map(z=>({z,r:latest(z)})).filter(x=>x.r&&(LABEL[x.r.status]||x.r.status==='unknown'));
+  const c={clear:0,busy:0,jam:0};rows.forEach(x=>{if(c[x.r.status]!=null)c[x.r.status]++;});
   const queueCounts=rows.map(x=>x.r.details&&x.r.details.insideQueueCount).filter(v=>typeof v==='number'&&Number.isFinite(v));
   const queueTotal=queueCounts.length?queueCounts.reduce((a,b)=>a+b,0):null;
   const queueMax=queueCounts.length?Math.max(...queueCounts):null;
@@ -922,12 +922,12 @@ function dashboard(kind){
   if(!rows.length){const offline=$('syncStatus')&&$('syncStatus').classList.contains('offline');$(prefix+'Table').innerHTML='<div class="empty">'+(cloudReady||offline?'ยังไม่มีรายงานในช่วง '+STALE_HOURS+' ชั่วโมงที่ผ่านมา':'กำลังโหลด…')+'</div>';return;}
   const isDepot=kind==='icd';
   const head=isDepot?'<th>ลานตู้ / บริษัท</th><th>พื้นที่</th>':'<th>โซน</th><th>ประเภท</th>';
-  const body=rows.map(x=>{const f=FACILITIES[x.z],queue=x.r.details&&x.r.details.insideQueueCount;return `<tr data-z="${esc(x.z)}"><td><b>${esc(isDepot?f.short:x.z)}</b></td><td>${esc(isDepot?f.city:PORT_TYPES[x.z])}</td><td><i class="dot ${esc(x.r.status)}"></i>${esc(LABEL[x.r.status])}</td><td>${queue==null?'-':esc(queue)+' คิว'}</td><td>${ago(x.r.t)}</td></tr>`;}).join('');
+  const body=rows.map(x=>{const f=FACILITIES[x.z],queue=x.r.details&&x.r.details.insideQueueCount;return `<tr data-z="${esc(x.z)}"><td><b>${esc(isDepot?f.short:x.z)}</b></td><td>${esc(isDepot?f.city:PORT_TYPES[x.z])}</td><td><i class="dot ${esc(x.r.status)}"></i>${esc(LABEL[x.r.status]||(x.r.status==='unknown'?'ไม่ระบุ':''))}</td><td>${queue==null?'-':esc(queue)+' คิว'}</td><td>${ago(x.r.t)}</td></tr>`;}).join('');
   $(prefix+'Table').innerHTML='<table><thead><tr>'+head+'<th>สถานะ</th><th>คิวในท่า</th><th>อัปเดต</th></tr></thead><tbody>'+body+'</table>';
 }
 function summary(){
   const c={jam:0,busy:0,clear:0};let n=0;
-  ALL_ZONES.forEach(z=>{const r=latest(z);if(r&&LABEL[r.status]){c[r.status]++;n++;}});
+  ALL_ZONES.forEach(z=>{const r=latest(z);if(r&&(LABEL[r.status]||r.status==='unknown')){if(c[r.status]!=null)c[r.status]++;n++;}});
   $('summary').innerHTML=n?'<span><i class="dot jam"></i>หนาแน่น '+c.jam+'</span><span><i class="dot busy"></i>ปานกลาง '+c.busy+'</span><span><i class="dot clear"></i>คล่องตัว '+c.clear+'</span><span class="muted"><i class="dot none"></i>ไม่มีรายงาน '+(ALL_ZONES.length-n)+'</span>':'<span class="muted">'+((cloudReady||($('syncStatus')&&$('syncStatus').classList.contains('offline')))?'ยังไม่มีรายงานใน '+STALE_HOURS+' ชั่วโมงที่ผ่านมา':'กำลังโหลด…')+'</span>';
 }
 function renderLatestNews(){
@@ -935,7 +935,7 @@ function renderLatestNews(){
   $('latestNewsList').innerHTML=recent.length?recent.map(r=>{
     const category=isICD(r.zone)?'ลานตู้ ICD / Depot':'ท่าเรือแหลมฉบัง';
     const details=[r.wait==null?'':`รอ ${fmtWait(r.wait)}`,r.note].filter(Boolean).map(esc).join(' · ')||'รายงานสถานการณ์ล่าสุด';
-    return `<article class="news-item"><div class="news-date">${esc(ago(r.t))}<span class="news-category">${category}</span></div><div><h3 class="news-title">${esc(labelOf(r.zone))} · ${esc(LABEL[r.status])}</h3><p class="news-summary">${details}</p><button class="news-open" type="button" data-news-zone="${esc(r.zone)}">ดูสถานการณ์</button></div></article>`;
+    return `<article class="news-item"><div class="news-date">${esc(ago(r.t))}<span class="news-category">${category}</span></div><div><h3 class="news-title">${esc(labelOf(r.zone))} · ${esc(LABEL[r.status]||(r.status==='unknown'?'ไม่ระบุ':''))}${r.source==='staff'?' · ยืนยันโดยเจ้าหน้าที่':''}</h3><p class="news-summary">${details}</p><button class="news-open" type="button" data-news-zone="${esc(r.zone)}">ดูสถานการณ์</button></div></article>`;
   }).join(''):'<div class="news-empty">'+((cloudReady||($('syncStatus')&&$('syncStatus').classList.contains('offline')))?'ยังไม่มีรายงานสถานการณ์ใน 24 ชั่วโมงล่าสุด · <a href="YardTH_Report.html">ส่งรายงานสถานการณ์</a>':'กำลังโหลด…')+'</div>';
 }
 function dots(){
@@ -1251,5 +1251,7 @@ setInterval(()=>{dots();render(cur);},60000);
 schedulePoll();
 </script>
 <script src="ux.js"></script>
+<script src="js/status-config.js"></script>
+<script src="js/yardth-reports.js"></script>
 </body>
 </html>

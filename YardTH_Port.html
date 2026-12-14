@@ -797,8 +797,8 @@ const ORDER={jam:0,busy:1,clear:2};
 function dashboard(kind){
   const zs=kind==='icd'?ICD_ZONES:PORT_ZONES;
   const prefix=kind==='icd'?'icd':'port';
-  const rows=zs.map(z=>({z,r:latest(z)})).filter(x=>x.r&&LABEL[x.r.status]);
-  const c={clear:0,busy:0,jam:0};rows.forEach(x=>c[x.r.status]++);
+  const rows=zs.map(z=>({z,r:latest(z)})).filter(x=>x.r&&(LABEL[x.r.status]||x.r.status==='unknown'));
+  const c={clear:0,busy:0,jam:0};rows.forEach(x=>{if(c[x.r.status]!=null)c[x.r.status]++;});
   const queueCounts=rows.map(x=>x.r.details&&x.r.details.insideQueueCount).filter(v=>typeof v==='number'&&Number.isFinite(v));
   const queueTotal=queueCounts.length?queueCounts.reduce((a,b)=>a+b,0):null;
   const queueMax=queueCounts.length?Math.max(...queueCounts):null;
@@ -808,12 +808,12 @@ function dashboard(kind){
   if(!rows.length){const offline=$('syncStatus')&&$('syncStatus').classList.contains('offline');$(prefix+'Table').innerHTML='<div class="empty">'+(cloudReady||offline?'ยังไม่มีรายงานในช่วง '+STALE_HOURS+' ชั่วโมงที่ผ่านมา':'กำลังโหลด…')+'</div>';return;}
   const isDepot=kind==='icd';
   const head=isDepot?'<th>ลานตู้ / บริษัท</th><th>พื้นที่</th>':'<th>โซน</th><th>ประเภท</th>';
-  const body=rows.map(x=>{const f=FACILITIES[x.z],queue=x.r.details&&x.r.details.insideQueueCount;return `<tr data-z="${esc(x.z)}"><td><b>${esc(isDepot?f.short:x.z)}</b></td><td>${esc(isDepot?f.city:PORT_TYPES[x.z])}</td><td><i class="dot ${esc(x.r.status)}"></i>${esc(LABEL[x.r.status])}</td><td>${queue==null?'-':esc(queue)+' คิว'}</td><td>${ago(x.r.t)}</td></tr>`;}).join('');
+  const body=rows.map(x=>{const f=FACILITIES[x.z],queue=x.r.details&&x.r.details.insideQueueCount;return `<tr data-z="${esc(x.z)}"><td><b>${esc(isDepot?f.short:x.z)}</b></td><td>${esc(isDepot?f.city:PORT_TYPES[x.z])}</td><td><i class="dot ${esc(x.r.status)}"></i>${esc(LABEL[x.r.status]||(x.r.status==='unknown'?'ไม่ระบุ':''))}</td><td>${queue==null?'-':esc(queue)+' คิว'}</td><td>${ago(x.r.t)}</td></tr>`;}).join('');
   $(prefix+'Table').innerHTML='<table><thead><tr>'+head+'<th>สถานะ</th><th>คิวในท่า</th><th>อัปเดต</th></tr></thead><tbody>'+body+'</table>';
 }
 function summary(){
   const c={jam:0,busy:0,clear:0};let n=0;
-  ALL_ZONES.forEach(z=>{const r=latest(z);if(r&&LABEL[r.status]){c[r.status]++;n++;}});
+  ALL_ZONES.forEach(z=>{const r=latest(z);if(r&&(LABEL[r.status]||r.status==='unknown')){if(c[r.status]!=null)c[r.status]++;n++;}});
   $('summary').innerHTML=n?'<span><i class="dot jam"></i>หนาแน่น '+c.jam+'</span><span><i class="dot busy"></i>ปานกลาง '+c.busy+'</span><span><i class="dot clear"></i>คล่องตัว '+c.clear+'</span><span class="muted"><i class="dot none"></i>ไม่มีรายงาน '+(ALL_ZONES.length-n)+'</span>':'<span class="muted">'+((cloudReady||($('syncStatus')&&$('syncStatus').classList.contains('offline')))?'ยังไม่มีรายงานใน '+STALE_HOURS+' ชั่วโมงที่ผ่านมา':'กำลังโหลด…')+'</span>';
 }
 function dots(){
@@ -849,11 +849,9 @@ function renderPortReportBoard(){
   const board=$('operationBoard');
   if(!board)return;
   const newestByZone=new Map();
-  const cutoff=Date.now()-3*60*60*1000;
-  allReports().forEach(r=>{
-    if(r.category!=='port'||r.t<cutoff)return;
-    const previous=newestByZone.get(r.zone);
-    if(!previous||r.t>previous.t)newestByZone.set(r.zone,r);
+  [...PORT_ZONES,...(typeof EXTRA_PORT_ZONES==='undefined'?[]:EXTRA_PORT_ZONES)].forEach(z=>{
+    const r=latest(z);
+    if(r)newestByZone.set(z,r);
   });
   const reports=[...newestByZone.entries()].map(([z,r])=>({z,r}));
   if(!reports.length){
@@ -895,6 +893,23 @@ function renderPortReportBoard(){
     if(details.emptyRoad!=null)structuredItems.push('หางเปล่าบนถนน ('+details.emptyRoad+' คัน)');
     lane('หางเปล่า',details.emptyLane,details.emptyLaneRows,details.emptyLanePer);
     if(details.specialQueue!==undefined)structuredItems.push('คิวพิเศษ: '+(details.specialQueue||'ไม่มีแถว'));
+    if(Array.isArray(details.lanes))details.lanes.forEach(lane=>{
+      const bits=[];
+      if(lane.count!=null&&lane.count!=='')bits.push(lane.count+' คัน');
+      if(lane.location)bits.push(lane.location);
+      if(lane.state)bits.push(lane.state);
+      structuredItems.push((lane.label||'เลน')+(bits.length?' '+bits.join(' '):''));
+    });
+    if(details.ships!=null&&details.ships!=='')structuredItems.push('เรือปฏิบัติงาน '+details.ships+' '+(details.shipUnit||'ลำ'));
+    const staffGates=details.gates||{};
+    if(staffGates.in!=null||staffGates.out!=null){
+      const g=[];
+      if(staffGates.in!=null)g.push('เข้า '+staffGates.in+' ช่อง');
+      if(staffGates.out!=null)g.push('ออก '+staffGates.out+' ช่อง');
+      structuredItems.push('เปิดเกท '+g.join(' '));
+    }
+    (staffGates.lanes||[]).forEach(lane=>structuredItems.push((lane.label||'เกท')+(lane.count!=null?' '+lane.count+' ช่อง':'')));
+    if(details.dg)structuredItems.push('DG '+details.dg);
     const lines=[...(operationItems.length?operationItems:structuredItems)];
     if(!lines.length&&r.note)lines.push('หมายเหตุ: '+r.note);
     if(r.wait!=null)lines.push('เวลารอประมาณ '+fmtWait(r.wait));
@@ -905,7 +920,7 @@ function renderPortReportBoard(){
       const line=analyzeOperationLine(body);
       return '<div class="operation-item"><span class="operation-index">'+no+'</span>'+highlightOperationText(body)+(line.suffix?'<strong class="operation-status '+line.status+'">'+esc(line.suffix)+'</strong>':'')+'</div>';
     }).join('')||'<div class="operation-item">ไม่มีรายละเอียดเพิ่มเติม</div>';
-    return '<article class="operation-card"><h3>สถานการณ์ '+esc(z)+(LABEL[status]?' · '+esc(LABEL[status]):'')+' · '+esc(reportTime(r))+'</h3>'+items+'</article>';
+    return '<article class="operation-card"><h3>สถานการณ์ '+esc(z)+(LABEL[status]?' · '+esc(LABEL[status]):(status==='unknown'?' · ไม่ระบุ':''))+(r.source==='staff'?' · ยืนยันโดยเจ้าหน้าที่':'')+' · '+esc(reportTime(r))+'</h3>'+items+'</article>';
   }).join('');
 }
 
@@ -1190,5 +1205,7 @@ schedulePoll();
 </script>
 <script src="site-header.js"></script>
 <script src="ux.js"></script>
+<script src="js/status-config.js"></script>
+<script src="js/yardth-reports.js"></script>
 </body>
 </html>

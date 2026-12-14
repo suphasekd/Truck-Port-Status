@@ -80,6 +80,8 @@ body[data-page] .summary::before{content:"สถานะรถตอนนี�
 .unparsed-box{background:#fff4d6;border-left:4px solid #c48a00;padding:8px 10px;margin:8px 0}
 .unparsed-box ul{margin:6px 0 0;padding-left:18px}
 .staff-badge{display:inline-flex;align-items:center;min-height:24px;padding:2px 8px;border-radius:999px;background:#e7f0ea;color:#0f6b3a;font-size:12px;font-weight:700}
+.dot.unknown{background:#b3bcc4}
+.zone[data-status="unknown"]{background:var(--none);color:#2b3a47}
 .visually-hidden{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;border:0!important}
 button.go:disabled{opacity:.55;cursor:not-allowed}
 #staffConfirm .ux-modal-box{width:min(640px,100%)}
