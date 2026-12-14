@@ -149,7 +149,16 @@ body{background:var(--yd-bg);color:var(--yd-ink);font-family:"IBM Plex Sans Thai
 .primary-nav a{padding:8px 12px;border-radius:999px;color:#d7e3ee;font-weight:600}
 .primary-nav a:hover,.primary-nav a:focus-visible{background:rgba(255,255,255,.1);text-decoration:none;color:#fff}
 .primary-nav a[aria-current="page"]{background:rgba(255,255,255,.16);color:#fff;text-decoration:none}
-.header-home,.header-report,.help-toggle,.menu-toggle{min-height:48px;border-radius:12px;touch-action:manipulation}
+a.header-home{display:none!important}
+a.header-report{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 14px;border-radius:12px;background:#fff;color:#0f2a44;font-weight:800;text-decoration:none;touch-action:manipulation}
+a.header-report:hover,a.header-report:focus-visible{background:#e8eef3;color:#0f2a44}
+.help-toggle,.menu-toggle{min-height:48px;border-radius:12px;touch-action:manipulation}
+.nav-more{position:relative}
+.nav-more summary{display:flex;align-items:center;min-height:40px;padding:8px 12px;border-radius:999px;color:#d7e3ee;font-weight:700;cursor:pointer;list-style:none}
+.nav-more summary::-webkit-details-marker{display:none}
+.nav-more-panel{position:absolute;z-index:30;top:calc(100% + 8px);right:0;min-width:220px;padding:8px;border-radius:12px;background:#fff;box-shadow:var(--yd-shadow)}
+.primary-nav .nav-more-panel a{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:8px;background:transparent;color:#152b40}
+.primary-nav .nav-more-panel a:hover,.primary-nav .nav-more-panel a:focus-visible{background:#eef3f8;color:#0f2a44}
 .menu-toggle{min-width:48px;padding:0 12px}
 .system-menu{border:0;border-radius:16px;padding:8px;box-shadow:var(--yd-shadow)}
 .system-menu a,.system-menu .help-menu{display:flex;align-items:center;min-height:48px;padding:8px 14px;border-radius:10px;font-size:16px;touch-action:manipulation}
@@ -175,9 +184,11 @@ body[data-page] .summary::before{color:#d5e2ee}
 .content-heading h2,.cardhead h2,.section-head h2,.dash h2{letter-spacing:0}
 .content-heading{margin:8px 0 14px}
 .shortcut-grid{gap:12px}
-.shortcut{min-height:88px;border-radius:16px;border:1px solid var(--yd-line);box-shadow:var(--yd-shadow-sm);background:#fff}
-.shortcut:hover{border-color:#b7c9d8;background:#f8fbfe}
-.shortcut-icon{border-radius:12px}
+a.shortcut,a.shortcut.shortcut-emphasis{min-height:88px;border-radius:16px;border:1px solid var(--yd-line);box-shadow:var(--yd-shadow-sm);background:#fff;color:#152b40}
+a.shortcut:hover,a.shortcut.shortcut-emphasis:hover{border-color:#b7c9d8;background:#f8fbfe;color:#152b40}
+a.shortcut strong,a.shortcut.shortcut-emphasis strong{color:#152b40}
+a.shortcut small,a.shortcut.shortcut-emphasis small{color:#3d5266}
+a.shortcut .shortcut-icon,a.shortcut.shortcut-emphasis .shortcut-icon{border-radius:12px;background:#e7eef5;color:#173d5e}
 .card,.dash,.report .card,.section.card,.latest-news,.modal-box,.ux-modal-box{border:1px solid var(--yd-line);border-radius:var(--yd-radius);background:#fff;box-shadow:var(--yd-shadow-sm)}
 #icdDepots,#icdDepots .section-head,#icdDepots .section-body{background:#fff;color:var(--yd-ink)}
 #icdDepots .section-head h2,#icdDepots h2{color:var(--yd-ink)!important}
@@ -206,11 +217,16 @@ tbody tr:hover{background:#f5f9fc}
   .primary-nav{display:none}
   .menu-toggle{display:inline-flex}
 }
+@media(max-width:480px){
+  a.header-report{display:none!important}
+}
 @media(max-width:600px){
   main{padding:16px 14px 28px}
-  .hero{padding:24px 16px 20px}
-  .hero h1{font-size:26px}
-  .hero-actions{display:grid;grid-template-columns:1fr}
+  .hero{min-height:0;padding:18px 14px 14px;margin-bottom:12px}
+  .hero h1{font-size:24px;margin-bottom:6px}
+  .hero-copy>p{margin-bottom:10px;font-size:14px}
+  .hero-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}
+  .hero-action{min-height:48px;padding:6px 6px;font-size:13px;line-height:1.25;text-align:center}
   .quick-search{grid-template-columns:1fr}
   .quick-search input,.quick-search select,.quick-search button{width:100%}
   .shortcut-grid{grid-template-columns:1fr}

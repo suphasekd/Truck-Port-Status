@@ -24,14 +24,43 @@
     menuToggle.setAttribute('aria-label', 'เปิดเมนูระบบ');
   }
 
+  document.querySelectorAll('a.header-report').forEach(link => {
+    link.textContent = 'รายงานสถานการณ์';
+  });
+
   document.querySelectorAll('.primary-nav, .system-menu').forEach(nav => {
-    if ([...nav.querySelectorAll('a')].some(a => (a.getAttribute('href') || '').indexOf('mode=staff') >= 0)) return;
+    const fileOf = link => (link.getAttribute('href') || '').split('?')[0];
+    if (nav.classList.contains('primary-nav') && !nav.dataset.tidied) {
+      nav.dataset.tidied = '1';
+      [...nav.querySelectorAll(':scope > a')].forEach(link => {
+        if (/YardTH_Report\.html$/.test(fileOf(link))) link.remove();
+      });
+      const moreLinks = [...nav.querySelectorAll(':scope > a')].filter(link => /YardTH_News\.html|YardTH_Customs\.html/.test(fileOf(link)));
+      let staff = [...nav.querySelectorAll('a')].find(link => (link.getAttribute('href') || '').indexOf('mode=staff') >= 0);
+      if (!staff) {
+        staff = document.createElement('a');
+        staff.href = 'YardTH_Report.html?mode=staff';
+        staff.textContent = 'วางข้อความเจ้าหน้าที่';
+      }
+      nav.appendChild(staff);
+      if (moreLinks.length && !nav.querySelector('.nav-more')) {
+        const details = document.createElement('details');
+        details.className = 'nav-more';
+        const summary = document.createElement('summary');
+        summary.textContent = 'เพิ่มเติม';
+        const panel = document.createElement('div');
+        panel.className = 'nav-more-panel';
+        moreLinks.forEach(link => panel.appendChild(link));
+        details.append(summary, panel);
+        nav.appendChild(details);
+      }
+      return;
+    }
+    if ([...nav.querySelectorAll('a')].some(link => (link.getAttribute('href') || '').indexOf('mode=staff') >= 0)) return;
     const link = document.createElement('a');
     link.href = 'YardTH_Report.html?mode=staff';
     link.textContent = 'วางข้อความเจ้าหน้าที่';
-    const report = [...nav.querySelectorAll('a')].find(a => /YardTH_Report\.html$/.test((a.getAttribute('href') || '').split('?')[0]));
-    if (report) report.insertAdjacentElement('afterend', link);
-    else nav.appendChild(link);
+    nav.appendChild(link);
   });
 
   menuToggle.addEventListener('click', event => {
