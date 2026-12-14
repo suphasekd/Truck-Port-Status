@@ -138,7 +138,7 @@
       staffTab.setAttribute('aria-selected', staff ? 'true' : 'false');
       staffTab.tabIndex = staff ? 0 : -1;
     }
-    if (staff && $('staffText')) $('staffText').focus();
+    try { sessionStorage.setItem('yardth_report_mode', staff ? 'staff' : 'driver'); } catch (e) {}
   }
 
   window.yardthSyncReportMode = function () {
@@ -177,7 +177,13 @@
 
     const params = new URLSearchParams(location.search);
     const requested = params.get('zone') || '';
-    if (params.get('mode') === 'staff') showMode('staff');
+    const modeParam = params.get('mode');
+    if (modeParam === 'staff' || modeParam === 'driver') showMode(modeParam);
+    else {
+      let savedMode = '';
+      try { savedMode = sessionStorage.getItem('yardth_report_mode') || ''; } catch (e) {}
+      if (savedMode === 'staff' || savedMode === 'driver') showMode(savedMode);
+    }
     if (/^[A-D][0-5]$/.test(requested)) {
       setPlace('port');
       const input = picker.querySelector('input[value="' + requested + '"]');

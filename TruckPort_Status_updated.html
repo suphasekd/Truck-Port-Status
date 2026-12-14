@@ -413,6 +413,11 @@ body.home-page main>.content-heading,body.home-page #portSystem,body.home-page #
     </form>
     <div class="quick-search-message" id="quickSearchMessage" aria-live="polite"></div>
     <div class="hero-status"><span class="live-label"><i></i>ข้อมูลจากรายงานผู้ใช้งาน</span><div class="summary" id="summary"></div></div>
+    <div class="hero-actions">
+      <a class="hero-action" href="YardTH_Port.html">ดูสถานการณ์ท่าเรือ</a>
+      <a class="hero-action hero-action-primary" href="YardTH_Report.html">รายงานสถานการณ์</a>
+      <a class="hero-action" href="YardTH_ICD.html">ค้นหาลานตู้</a>
+    </div>
   </div>
 </section>
 
@@ -1066,12 +1071,6 @@ $('quickSearchForm').addEventListener('submit',e=>{
   if(kind!=='customs'&&codeHit)alts.push('<a href="YardTH_Customs.html?q='+encodeURIComponent(query)+'">รหัสศุลกากร</a>');
   message.innerHTML=alts.length?('ไม่พบในประเภทที่เลือก ลองดู '+alts.join(' · ')):'ไม่พบข้อมูลที่ตรงกับคำค้น ลองชื่อย่อ รหัสโซน หรือรหัสศุลกากร';
 });
-const menuToggle=$('systemMenuToggle'),systemMenu=$('systemMenu');
-function closeSystemMenu(){systemMenu.hidden=true;menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label','เปิดเมนูระบบ');}
-menuToggle.addEventListener('click',()=>{systemMenu.hidden=!systemMenu.hidden;menuToggle.setAttribute('aria-expanded',String(!systemMenu.hidden));menuToggle.setAttribute('aria-label',systemMenu.hidden?'เปิดเมนูระบบ':'ปิดเมนูระบบ');if(!systemMenu.hidden)systemMenu.querySelector('a').focus();});
-systemMenu.addEventListener('click',e=>{if(e.target.closest('a'))closeSystemMenu();});
-document.addEventListener('click',e=>{if(!systemMenu.hidden&&!e.target.closest('.head-actions'))closeSystemMenu();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!systemMenu.hidden){closeSystemMenu();menuToggle.focus();}});
 let dTimer=null;
 $('depotSearch').addEventListener('input',e=>{clearTimeout(dTimer);dTimer=setTimeout(()=>{depotQ=e.target.value;depotShown=DEPOT_PAGE;renderDepots();},150);});
 $('depotMore').addEventListener('click',()=>{depotShown+=DEPOT_PAGE;renderDepots();});
@@ -1104,6 +1103,7 @@ setupSelect();dots();render('A0');renderPortCodes();syncFromSheet(true);
 setInterval(()=>{dots();render(cur);},60000);
 schedulePoll();
 </script>
+<script src="site-header.js"></script>
 <script src="ux.js"></script>
 <script src="js/status-config.js"></script>
 <script src="js/yardth-reports.js"></script>
