@@ -402,6 +402,7 @@ body[data-page="port"] #icdDashboard,body[data-page="port"] #reportAnchor,body[d
 
 <div class="muted" style="text-align:center;margin:18px 0"><span class="sync-state pending" id="syncStatus" role="status" aria-live="polite">กำลังโหลดข้อมูลล่าสุด…</span><button type="button" class="sync-retry" id="syncRetry" hidden>ลองใหม่</button></div>
 </main>
+<script src="js/operation-lines.js"></script>
 <script>
 'use strict';
 
@@ -828,12 +829,22 @@ function highlightOperationText(text){
   html=html.replace(/หางเปล่า|ตู้เปล่า/gi,m=>'<span class="hl-empty">'+m+'</span>');
   html=html.replace(/เรือปฏิบัติงาน|รับตู้หนัก|รับตู้เปล่า/gi,m=>'<span class="hl-container">'+m+'</span>');
   html=html.replace(/[\(（]\s*(\d+)\s*[)）]/g,'<span class="hl-count">($1)</span>');
-  html=html.replace(/(\d+)\s*(คัน|สาย)/g,'<span class="hl-count">$1</span> $2');
+  html=html.replace(/(\d+)\s*(คัน|สาย|คิว|แถว|ช่อง)/g,'<span class="hl-count">$1</span> $2');
   return html;
 }
 
 function analyzeOperationLine(text){
-  const match=String(text).match(/[\(（]\s*(\d[\d,]*)\s*[)）]\s*คัน|(\d[\d,]*)\s*คัน/i);
+  const source=String(text);
+  if(/ไม่มีคิว/.test(source)&&!/คัน/.test(source)){
+    const types=[];
+    if(/หางหนัก/.test(source))types.push('หางหนัก');
+    else if(/ตู้หนัก/.test(source))types.push('ตู้หนัก');
+    if(/หางเปล่า/.test(source))types.push('หางเปล่า');
+    else if(/ตู้เปล่า/.test(source))types.push('ตู้เปล่า');
+    if(!types.length)types.push('คิว');
+    return{count:0,status:'clear',suffix:' ('+types.map(type=>type+': '+LABEL.clear).join(' · ')+')'};
+  }
+  const match=source.match(/[\(（]\s*(\d[\d,]*)\s*[)）]\s*คัน|(\d[\d,]*)\s*คัน/i);
   if(!match)return{count:null,status:'clear',suffix:''};
   const count=Number(String(match[1]||match[2]).replace(/,/g,''));
   const status=count<=10?'clear':count<=21?'busy':'jam';
@@ -910,17 +921,38 @@ function renderPortReportBoard(){
     }
     (staffGates.lanes||[]).forEach(lane=>structuredItems.push((lane.label||'เกท')+(lane.count!=null?' '+lane.count+' ช่อง':'')));
     if(details.dg)structuredItems.push('DG '+details.dg);
-    const lines=[...(operationItems.length?operationItems:structuredItems)];
-    if(!lines.length&&r.note)lines.push('หมายเหตุ: '+r.note);
+    const rawLines=[...(operationItems.length?operationItems:structuredItems)];
+    let lines=rawLines.length?rawLines:(r.note?[r.note]:[]);
+    if(typeof YardTHOperationLines!=='undefined')lines=lines.reduce((out,line)=>out.concat(YardTHOperationLines.splitOperationNote(line)||[]),[]);
     if(r.wait!=null)lines.push('เวลารอประมาณ '+fmtWait(r.wait));
-    const items=lines.map((text,i)=>{
+    const lineRank=line=>{
+      const s=String(line);
+      if((/หางหนัก|ตู้หนัก/.test(s))&&!/หางเปล่า|ตู้เปล่า/.test(s))return 10;
+      if(/หางเปล่า|ตู้เปล่า/.test(s))return 20;
+      if(/คิว(?:รถ)?ในท่า/.test(s)&&!/นอก/.test(s))return 30;
+      if(/ปฏิบัติงานเรือ|เรือปฏิบัติงาน/.test(s))return 40;
+      if(/เกท/.test(s))return 50;
+      if(/^DG\b|สินค้าอันตราย/.test(s))return 60;
+      if(/^หมายเหตุ|^เวลารอ/.test(s))return 90;
+      return 70;
+    };
+    lines=lines.map((line,i)=>({line,i,rank:lineRank(line)})).sort((a,b)=>a.rank-b.rank||a.i-b.i).map(item=>item.line);
+    let nextNo=1;
+    const items=lines.map(text=>{
       const numbered=String(text).match(/^(\d+(?:\.\d+)*)\.?[\s)]*(.*)$/);
-      const no=numbered?numbered[1]:(i+1);
+      let no;
+      if(numbered){
+        no=numbered[1];
+        const top=Number(no.split('.')[0]);
+        if(Number.isFinite(top))nextNo=Math.max(nextNo,top+1);
+      }else no=String(nextNo++);
       const body=numbered?numbered[2]:text;
       const line=analyzeOperationLine(body);
-      return '<div class="operation-item"><span class="operation-index">'+no+'</span>'+highlightOperationText(body)+(line.suffix?'<strong class="operation-status '+line.status+'">'+esc(line.suffix)+'</strong>':'')+'</div>';
+      return '<div class="operation-item"><span class="operation-index">'+no+'</span><span class="operation-body">'+highlightOperationText(body)+(line.suffix?'<strong class="operation-status '+line.status+'">'+esc(line.suffix)+'</strong>':'')+'</span></div>';
     }).join('')||'<div class="operation-item">ไม่มีรายละเอียดเพิ่มเติม</div>';
-    return '<article class="operation-card"><h3>สถานการณ์ '+esc(z)+(LABEL[status]?' · '+esc(LABEL[status]):(status==='unknown'?' · ไม่ระบุ':''))+(r.source==='staff'?' · ยืนยันโดยเจ้าหน้าที่':'')+' · '+esc(reportTime(r))+'</h3>'+items+'</article>';
+    const pill='<span class="status-pill '+(LABEL[status]?status:'unknown')+'">'+esc(LABEL[status]||'ไม่ระบุ')+'</span>';
+    const badge=r.source==='staff'?'<span class="staff-badge">ยืนยันโดยเจ้าหน้าที่</span>':'';
+    return '<article class="operation-card"><h3><span class="operation-title">สถานการณ์ '+esc(z)+'</span>'+pill+badge+'<span class="operation-time">'+esc(reportTime(r))+'</span></h3>'+items+'</article>';
   }).join('');
 }
 

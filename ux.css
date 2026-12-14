@@ -82,6 +82,23 @@ body[data-page] .summary::before{content:"สถานะรถตอนนี�
 .staff-badge{display:inline-flex;align-items:center;min-height:24px;padding:2px 8px;border-radius:999px;background:#e7f0ea;color:#0f6b3a;font-size:12px;font-weight:700}
 .dot.unknown{background:#b3bcc4}
 .zone[data-status="unknown"]{background:var(--none);color:#2b3a47}
+.operation-grid{align-items:start}
+.operation-card h3{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;line-height:1.45}
+.operation-title{margin-right:2px}
+.operation-time{color:#617284;font-size:13px;font-weight:600}
+.operation-item{display:flex;align-items:flex-start;gap:8px;line-height:1.7;padding:8px 0}
+.operation-body{flex:1;min-width:0}
+.operation-index{flex:none;width:auto;min-width:24px;height:24px;padding:0 6px;border-radius:12px}
+.status-pill{display:inline-flex;align-items:center;min-height:26px;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;line-height:1.2}
+.status-pill.clear{background:#e5f6df;color:#1d6b22}
+.status-pill.busy{background:#fff3cf;color:#8a5a00}
+.status-pill.jam{background:#fde8ea;color:#a32030}
+.status-pill.unknown{background:#e7eaee;color:#5c6b7a}
+@media(max-width:600px){
+  .operation-grid{grid-template-columns:1fr}
+  .operation-card h3{font-size:16px}
+  .operation-item{font-size:15px}
+}
 .visually-hidden{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;border:0!important}
 button.go:disabled{opacity:.55;cursor:not-allowed}
 #staffConfirm .ux-modal-box{width:min(640px,100%)}
