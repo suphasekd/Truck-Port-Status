@@ -282,6 +282,8 @@ select:focus,input:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 body[data-page="icd"] #portSystem,body[data-page="icd"] #portDashboard,body[data-page="icd"] #reportAnchor,body[data-page="icd"] #customsCodes{display:none!important}
 </style>
 <link rel="stylesheet" href="site-theme.css">
+<link rel="icon" href="favicon.ico" sizes="16x16">
+<link rel="stylesheet" href="ux.css">
 </head>
 <body data-page="icd">
 <header class="site-header">
@@ -337,26 +339,26 @@ body[data-page="icd"] #portSystem,body[data-page="icd"] #portDashboard,body[data
 </div>
 
 <section class="card dash" id="portDashboard">
-  <h2>สรุปท่าเรือแหลมฉบัง</h2><div class="muted">เฉพาะโซนที่มีรายงานภายใน 3 ชั่วโมง · เรียงจากรายงานล่าสุด · คลิกแถวเพื่อดูรายละเอียด</div>
+  <h2>สรุปท่าเรือแหลมฉบัง</h2><div class="muted">เฉพาะโซนที่มีรายงานภายใน 3 ชั่วโมง · เรียงจากรายงานล่าสุด · คลิกหรือกด Enter ที่แถวเพื่อดูรายละเอียด</div>
   <div class="kpis" id="portKpi"></div><div class="bar" id="portBar"></div><div class="tw" id="portTable"></div>
 </section>
 <section class="card dash" id="icdDashboard">
-  <h2>สรุปลานตู้ ICD / Depot</h2><div class="muted">เฉพาะลานที่มีรายงานภายใน 3 ชั่วโมง · เรียงจากรายงานล่าสุด</div>
+  <h2>สรุปลานตู้ ICD / Depot</h2><div class="muted">เฉพาะลานที่มีรายงานภายใน 3 ชั่วโมง · เรียงจากรายงานล่าสุด · คลิกหรือกด Enter ที่แถวเพื่อดูรายละเอียด</div>
   <div class="kpis" id="icdKpi"></div><div class="bar" id="icdBar"></div><div class="tw" id="icdTable"></div>
 </section>
 
 <div class="report" id="reportAnchor">
   <section class="card">
     <div class="report-heading"><h2>รายงานสถานการณ์รถ</h2><div class="muted">คนขับช่วยกันรายงาน ใช้ได้ทั้งท่าเรือและลานตู้</div></div>
-    <div class="report-today"><div class="today-head"><b>รายงานวันนี้</b><strong id="reportCount">0</strong></div></div>
+    <div class="report-today"><div class="today-head"><b>รายงานวันนี้</b><strong id="reportCount" title="จำนวนรายงานที่ส่งเข้าระบบแล้ววันนี้ ไม่นับแบบฟอร์มที่ยังไม่กดส่ง">…</strong></div></div>
     <label>เลือกโซนท่าเรือแหลมฉบัง (เลือกได้หลายโซน)</label><div class="port-zone-picker" id="portZonePicker"></div>
     <div class="depot-zone-picker"><label for="rzone">ลานตู้ / ICD / Depot</label><select id="rzone"></select></div>
     <div id="portReportFields" hidden></div>
     <div id="sharedStatusPicker"><label>สถานะตอนนี้</label>
-    <div class="opts"><label><input type="radio" name="st" value="clear"><span><i class="dot clear"></i>คล่องตัว</span></label><label><input type="radio" name="st" value="busy"><span><i class="dot busy"></i>ปานกลาง</span></label><label><input type="radio" name="st" value="jam"><span><i class="dot jam"></i>หนาแน่น</span></label></div>
+    <div class="opts"><label><input type="radio" name="st" value="clear" aria-label="คล่องตัว"><span><i class="dot clear"></i>คล่องตัว</span></label><label><input type="radio" name="st" value="busy" aria-label="ปานกลาง"><span><i class="dot busy"></i>ปานกลาง</span></label><label><input type="radio" name="st" value="jam" aria-label="หนาแน่น"><span><i class="dot jam"></i>หนาแน่น</span></label></div>
     </div>
     <div id="sharedNoteField"><label for="rnote">หมายเหตุ (ไม่บังคับ)</label><input id="rnote" maxlength="140" placeholder="เช่น คิวยาวถึงแยกหน้าประตู / ช่องรับตู้เต็ม"></div>
-    <button class="go" id="send">ส่งรายงานสถานการณ์</button><div class="msg" id="msg" aria-live="polite"></div>
+    <button class="go" id="send" type="button">ส่งรายงานสถานการณ์</button><div class="msg" id="msg" aria-live="polite"></div>
   </section>
 </div>
 
@@ -392,10 +394,8 @@ body[data-page="icd"] #portSystem,body[data-page="icd"] #portDashboard,body[data
   <div id="infoM"></div>
 </div></div>
 
-<div class="muted" style="text-align:center;margin:18px 0"><span class="sync-state offline" id="syncStatus">กำลังตรวจสอบ...</span></div>
+<div class="muted" style="text-align:center;margin:18px 0"><span class="sync-state pending" id="syncStatus" role="status" aria-live="polite">กำลังโหลดข้อมูลล่าสุด…</span><button type="button" class="sync-retry" id="syncRetry" hidden>ลองใหม่</button></div>
 </main>
-<!-- เก็บ data.js เดิมไว้ได้ หากเว็บไซต์เดิมใช้ไฟล์นี้เก็บรายละเอียดโซนท่าเรือ -->
-<script src="data.js"></script>
 <script>
 'use strict';
 
@@ -636,7 +636,7 @@ function render(z){
   if(!ALL_ZONES.includes(z))z='A0';
   cur=z;
   if(!isICD(z))curP=z;
-  $('rzone').value=z;
+  if($('rzone')&&[...$('rzone').options].some(o=>o.value===z))$('rzone').value=z;
   document.querySelectorAll('.zone').forEach(b=>b.classList.toggle('sel',b.dataset.zone===curP));
   renderPanel(curP,'');
   if(!$('depotModal').hidden&&curM)renderPanel(curM,'M');
@@ -732,7 +732,7 @@ function list(z,p){
 const VS={ok:'พบใน Google Maps',maybe:'ชื่อใกล้เคียงใน Google',no:'ยังไม่พบใน Google Maps'};
 function phoneHTML(s){
   return String(s||'').split(/\s*[,/]\s*/).map(x=>x.trim()).filter(x=>x&&x!=='ไม่มี').slice(0,3)
-    .map(x=>/^0\d{1,2}-\d{3}-\d{4}$/.test(x)?'<a href="tel:'+x.replace(/\D/g,'')+'">'+esc(x)+'</a>':esc(x)).join(', ');
+    .map(x=>{const d=x.replace(/\D/g,'');return (d.length>=8&&d.length<=12)?'<a href="tel:'+d+'">'+esc(x)+'</a>':esc(x);}).join(', ');
 }
 function mapsUrl(f,m){
   const r=(m&&m.mapUrl)||'';
@@ -782,7 +782,7 @@ function renderDepots(){
     $('depotHead').textContent=zs.length?'พบ '+zs.length+' ลาน':'ไม่พบลานที่ค้นหา ลองพิมพ์ชื่อย่อ พื้นที่ หรือเบอร์โทร';
   }else{
     zs=ICD_ACTIVE.slice().sort((a,b)=>a.localeCompare(b,'th'));
-    $('depotHead').textContent='แสดงลานตู้ทั้งหมด '+zs.length+' ลาน';
+    $('depotHead').textContent='แสดงลานตู้ทั้งหมด '+zs.length+' ลาน · แตะชื่อพื้นที่เพื่อดูรายชื่อ หรือกดขยายทั้งหมด';
   }
   const groups=new Map();
   zs.forEach(z=>{const group=depotGroup(z);if(!groups.has(group))groups.set(group,[]);groups.get(group).push(z);});
@@ -855,9 +855,10 @@ function renderPortCodes(){
   if(results.hidden)return;
   const filter=arr=>arr.filter(([code,name])=>!q||norm(code+' '+name).includes(q));
   const d=filter(CUSTOMS_CODES.discharge),l=filter(CUSTOMS_CODES.load);
-  const draw=arr=>arr.map(([code,name])=>'<div class="code-row"><span class="code-num">'+esc(code)+'</span><span>'+(name?esc(name):'<span class="muted">ไม่มีชื่อระบุในเอกสาร</span>')+'</span></div>').join('')||'<div class="empty">ไม่พบข้อมูลที่ค้นหา</div>';
+  const mark=(text)=>{const raw=String(text||'');const needle=String(portCodeQuery||'').trim();if(!needle)return esc(raw);const i=raw.toLowerCase().indexOf(needle.toLowerCase());if(i<0)return esc(raw);return esc(raw.slice(0,i))+'<mark>'+esc(raw.slice(i,i+needle.length))+'</mark>'+esc(raw.slice(i+needle.length));};
+  const draw=arr=>arr.map(([code,name])=>'<div class="code-row"><span class="code-num">'+mark(code)+'</span><span>'+(name?mark(name):'<span class="muted">ไม่มีชื่อระบุในเอกสาร</span>')+'</span><button type="button" class="secondary code-copy" data-copy="'+esc(code)+'">คัดลอก</button></div>').join('')||'<div class="empty">ไม่พบรหัสหรือชื่อนี้ ตรวจการสะกด หรือกดแสดงทั้งหมด</div>';
   $('dischargeResults').innerHTML=draw(d);$('loadResults').innerHTML=draw(l);
-  $('portCodeCount').textContent=q?'พบ '+d.length+' รายการใน Discharge และ '+l.length+' รายการใน Load':'Discharge '+d.length+' รหัส · Load '+l.length+' รหัส';
+  $('portCodeCount').textContent=q?'พบ '+d.length+' รายการใน Discharge (นำเข้า) และ '+l.length+' รายการใน Load (ส่งออก)':'Discharge (นำเข้า) '+d.length+' รหัส · Load (ส่งออก) '+l.length+' รหัส';
   $('portCodeAll').textContent=portCodeShowAll&&!q?'ซ่อนทั้งหมด':'แสดงทั้งหมด';
 }
 
@@ -873,7 +874,7 @@ function dashboard(kind){
   $(prefix+'Kpi').innerHTML=[['จุดที่มีรายงาน',rows.length],['จุดหนาแน่น',c.jam],['รวมคิวรถในท่า',queueTotal==null?'-':queueTotal+' คิว'],['คิวในท่าสูงสุด',queueMax==null?'-':queueMax+' คิว']].map(k=>'<div class="kpi"><b>'+k[1]+'</b><span>'+k[0]+'</span></div>').join('');
   $(prefix+'Bar').innerHTML=rows.length?['clear','busy','jam'].map(s=>'<i class="'+s+'" style="width:'+(c[s]/rows.length*100)+'%" title="'+LABEL[s]+' '+c[s]+'"></i>').join(''):'';
   rows.sort((a,b)=>b.r.t-a.r.t);
-  if(!rows.length){$(prefix+'Table').innerHTML='<div class="empty">ยังไม่มีรายงานในช่วง '+STALE_HOURS+' ชั่วโมงที่ผ่านมา</div>';return;}
+  if(!rows.length){const offline=$('syncStatus')&&$('syncStatus').classList.contains('offline');$(prefix+'Table').innerHTML='<div class="empty">'+(cloudReady||offline?'ยังไม่มีรายงานในช่วง '+STALE_HOURS+' ชั่วโมงที่ผ่านมา':'กำลังโหลด…')+'</div>';return;}
   const isDepot=kind==='icd';
   const head=isDepot?'<th>ลานตู้ / บริษัท</th><th>พื้นที่</th>':'<th>โซน</th><th>ประเภท</th>';
   const body=rows.map(x=>{const f=FACILITIES[x.z],queue=x.r.details&&x.r.details.insideQueueCount;return `<tr data-z="${esc(x.z)}"><td><b>${esc(isDepot?f.short:x.z)}</b></td><td>${esc(isDepot?f.city:PORT_TYPES[x.z])}</td><td><i class="dot ${esc(x.r.status)}"></i>${esc(LABEL[x.r.status])}</td><td>${queue==null?'-':esc(queue)+' คิว'}</td><td>${ago(x.r.t)}</td></tr>`;}).join('');
@@ -882,10 +883,10 @@ function dashboard(kind){
 function summary(){
   const c={jam:0,busy:0,clear:0};let n=0;
   ALL_ZONES.forEach(z=>{const r=latest(z);if(r&&LABEL[r.status]){c[r.status]++;n++;}});
-  $('summary').innerHTML=n?'<span><i class="dot jam"></i>หนาแน่น '+c.jam+'</span><span><i class="dot busy"></i>ปานกลาง '+c.busy+'</span><span><i class="dot clear"></i>คล่องตัว '+c.clear+'</span><span class="muted"><i class="dot none"></i>ไม่มีรายงาน '+(ALL_ZONES.length-n)+'</span>':'<span class="muted">ยังไม่มีรายงานใน '+STALE_HOURS+' ชั่วโมงที่ผ่านมา</span>';
+  $('summary').innerHTML=n?'<span><i class="dot jam"></i>หนาแน่น '+c.jam+'</span><span><i class="dot busy"></i>ปานกลาง '+c.busy+'</span><span><i class="dot clear"></i>คล่องตัว '+c.clear+'</span><span class="muted"><i class="dot none"></i>ไม่มีรายงาน '+(ALL_ZONES.length-n)+'</span>':'<span class="muted">'+((cloudReady||($('syncStatus')&&$('syncStatus').classList.contains('offline')))?'ยังไม่มีรายงานใน '+STALE_HOURS+' ชั่วโมงที่ผ่านมา':'กำลังโหลด…')+'</span>';
 }
 function dots(){
-  document.querySelectorAll('.zone').forEach(b=>{const r=latest(b.dataset.zone);if(r)b.dataset.status=r.status;else b.removeAttribute('data-status');});
+  document.querySelectorAll('.zone').forEach(b=>{const r=latest(b.dataset.zone);const z=b.dataset.zone;if(r)b.dataset.status=r.status;else b.removeAttribute('data-status');const statusText=r&&LABEL[r.status]?LABEL[r.status]:'ไม่มีรายงานใน '+STALE_HOURS+' ชม.';b.setAttribute('aria-label','โซน '+z+' '+statusText);b.title='โซน '+z+' · '+statusText;b.setAttribute('aria-pressed',b.classList.contains('sel')?'true':'false');});
   renderDepots();dashboard('port');dashboard('icd');updateReportCount();summary();
 }
 
@@ -906,9 +907,9 @@ function renderPortReportFields(){
   const zones=[...document.querySelectorAll('input[name="portzone"]:checked')].map(el=>el.value);
   box.innerHTML=zones.map(zone=>{
     const d=portReportDrafts.get(zone)||{};
-    const number=(field,label,unit,value)=>'<label>'+label+'<input type="text" data-field="'+field+'" value="'+esc(value==null?'':value)+'" required><span>'+unit+'</span></label>';
+    const number=(field,label,unit,value,optional)=>'<label>'+label+(optional?' (ไม่บังคับ)':'')+'<input type="text" inputmode="numeric" data-field="'+field+'" value="'+esc(value==null?'':value)+'"'+(optional?'':' required')+'><span>'+unit+'</span></label>';
     const queue=(kind,label)=>'<h4>'+label+'</h4><label>สถานะคิว<select data-field="'+kind+'Queue"><option value="no"'+(d[kind+'Queue']!=='yes'?' selected':'')+'>ไม่มีคิว</option><option value="yes"'+(d[kind+'Queue']==='yes'?' selected':'')+'>มีคิว</option></select></label><div class="port-report-fields queue-fields" data-queue-fields="'+kind+'"'+(d[kind+'Queue']==='yes'?'':' hidden')+'>'+number(kind+'Trucks','จำนวนรถ','คัน',d[kind+'Trucks'])+number(kind+'Rows','จำนวนแถว','แถว',d[kind+'Rows'])+'</div>';
-    return '<section class="port-report-zone" data-zone="'+esc(zone)+'"><h3>รายงาน '+esc(zone)+'</h3><label>สถานะโซน<select data-field="status"><option value="">เลือกสถานะ…</option>'+Object.entries(LABEL).map(([v,label])=>'<option value="'+v+'"'+(d.status===v?' selected':'')+'>'+label+'</option>').join('')+'</select></label><h4>1. คิวรถนอกท่า</h4>'+queue('heavy','1.1 หางหนัก')+queue('empty','1.2 หางเปล่า')+'<h4>2. คิวรถในท่า</h4><div class="port-report-fields">'+number('insideQueue','จำนวนคิวรถในท่า','คิว',d.insideQueue)+'</div><h4>3. การปฏิบัติงานเรือ</h4><div class="port-report-fields">'+number('vessels','จำนวนเรือ/สาย','สาย',d.vessels)+'</div><h4>4. หมายเหตุ</h4><div class="port-report-fields"><label class="port-report-note">หมายเหตุ (ไม่บังคับ)<textarea data-field="portNote" maxlength="140" rows="2" placeholder="ระบุหมายเหตุของโซนนี้">'+esc(d.portNote||'')+'</textarea></label></div></section>';
+    return '<section class="port-report-zone" data-zone="'+esc(zone)+'"><h3>รายงาน '+esc(zone)+'</h3><label>สถานะโซน<select data-field="status"><option value="">เลือกสถานะ…</option>'+Object.entries(LABEL).map(([v,label])=>'<option value="'+v+'"'+(d.status===v?' selected':'')+'>'+label+'</option>').join('')+'</select></label><h4>1. คิวรถนอกท่า</h4>'+queue('heavy','1.1 หางหนัก')+queue('empty','1.2 หางเปล่า')+'<h4>2. คิวรถในท่า</h4><div class="port-report-fields">'+number('insideQueue','จำนวนคิวรถในท่า','คิว',d.insideQueue)+'</div><h4>3. การปฏิบัติงานเรือ</h4><div class="port-report-fields">'+number('vessels','จำนวนเรือ/สาย','สาย',d.vessels,true)+'</div><h4>4. หมายเหตุ</h4><div class="port-report-fields"><label class="port-report-note">หมายเหตุ (ไม่บังคับ)<textarea data-field="portNote" maxlength="140" rows="2" placeholder="ระบุหมายเหตุของโซนนี้">'+esc(d.portNote||'')+'</textarea></label></div></section>';
   }).join('');
   box.hidden=!zones.length;
 }
@@ -948,7 +949,7 @@ function setupSelect(){
   const other=ICD_ACTIVE.filter(z=>!FACILITIES[z].city.includes('กรุงเทพ')&&!FACILITIES[z].city.includes('ชลบุรี'));
   $('rzone').innerHTML='<option value="">-- ไม่เลือกลานตู้ --</option><optgroup label="ลานตู้ กรุงเทพมหานคร">'+bk.map(opt).join('')+'</optgroup><optgroup label="ลานตู้ ชลบุรี">'+ch.map(opt).join('')+'</optgroup>'+(other.length?'<optgroup label="ลานตู้จังหวัดอื่น">'+other.map(opt).join('')+'</optgroup>':'');
   const allPortZones=[...PORT_ZONES,...(typeof EXTRA_PORT_ZONES==='undefined'?[]:EXTRA_PORT_ZONES)];
-  $('portZonePicker').innerHTML=allPortZones.map(z=>'<label><input type="checkbox" name="portzone" value="'+esc(z)+'"><span>'+esc(z)+'</span></label>').join('');
+  $('portZonePicker').innerHTML=allPortZones.map(z=>'<label><input type="checkbox" name="portzone" value="'+esc(z)+'" aria-label="โซน '+esc(z)+'"><span>'+esc(z)+'</span></label>').join('');
   if(typeof requestedZone!=='undefined'&&allPortZones.includes(requestedZone)){
     const selected=$('portZonePicker').querySelector('input[value="'+requestedZone+'"]');
     if(selected)selected.checked=true;
@@ -998,14 +999,17 @@ function applyLocations(rows){
 }
 function updateReportCount(){
   const now=new Date();const start=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
-  const count=(cloudReady?cloudReports:[]).filter(r=>r.t>=start&&r.t<=Date.now()).length;
-  if($('reportCount'))$('reportCount').textContent=count;
+  const count=(cloudReady?cloudReports:[]).filter(r=>r&&r.id&&r.status&&Number.isFinite(Number(r.t))&&Number(r.t)>=start&&Number(r.t)<=Date.now()).length;
+  const el=$('reportCount');if(!el)return;
+  const pending=$('syncStatus')&&$('syncStatus').classList.contains('pending')&&!cloudReady;
+  el.textContent=pending?'…':String(count);
+  el.title='จำนวนรายงานที่ส่งเข้าระบบแล้ววันนี้ ไม่นับแบบฟอร์มที่ยังไม่กดส่ง';
 }
 let sendTimer=null;
 function markSent(){
-  const b=$('send');b.textContent='ส่งแล้ว ✓';b.classList.add('sent');
+  const b=$('send');b.textContent='บันทึกแล้ว';b.classList.add('sent');
   clearTimeout(sendTimer);
-  sendTimer=setTimeout(()=>{b.textContent='ส่งรายงานสถานการณ์';b.classList.remove('sent');},60000);
+  sendTimer=setTimeout(()=>{b.textContent='ส่งรายงานสถานการณ์';b.classList.remove('sent');},8000);
 }
 function goSummary(z){
   const box=$(isICD(z)?'icdDashboard':'portDashboard');
@@ -1027,21 +1031,22 @@ function postToAppsScript(payload){
 function sendToSheets(report){
   if(!SHEETS_WEB_APP_URL)return;
   try{postToAppsScript({action:'report',report});pendingIds.add(report.id);pendingSentAt[report.id]=Date.now();setTimeout(()=>syncFromSheet(true),2500);}
-  catch(e){setMessage('บันทึกในเครื่องแล้ว แต่ส่งไป Google Sheets ไม่สำเร็จ: '+e.message,'err');}
+  catch(e){setMessage('บันทึกในเครื่องแล้ว แต่ส่งขึ้นระบบไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่','err');}
 }
 
 function syncFromSheet(force){
   if(!SHEETS_WEB_APP_URL){$('syncStatus').className='sync-state offline';$('syncStatus').textContent='โหมดในเครื่อง · ยังไม่เชื่อม Google Sheets';return;}
   if(syncBusy)return;if(!force&&lastSyncAt&&Date.now()-lastSyncAt<10000)return;
   syncBusy=true;
+  if($('syncStatus')&&!$('syncStatus').classList.contains('online')){$('syncStatus').className='sync-state pending';$('syncStatus').textContent='กำลังโหลดข้อมูลล่าสุด…';}
   const callback='tpSheetCallback_'+Date.now()+'_'+Math.floor(Math.random()*100000);
   const script=document.createElement('script');
   let finished=false;
   const finish=()=>{if(finished)return;finished=true;syncBusy=false;script.remove();try{delete window[callback];}catch(e){window[callback]=undefined;}};
-  const timeout=setTimeout(()=>{finish();pollFails++;$('syncStatus').className='sync-state offline';$('syncStatus').textContent='เชื่อมต่อชีตไม่สำเร็จ · [รหัส T] ไม่มีคำตอบกลับภายใน 30 วินาที';},30000);
+  const timeout=setTimeout(()=>{finish();pollFails++;$('syncStatus').className='sync-state offline';$('syncStatus').textContent='โหลดข้อมูลล่าสุดไม่ทันเวลา แสดงข้อมูลในเครื่องแทน ตรวจอินเทอร์เน็ตแล้วกดลองใหม่';dots();},30000);
   window[callback]=(data)=>{
     clearTimeout(timeout);
-    if(!data||data.ok!==true||!Array.isArray(data.reports)){finish();pollFails++;$('syncStatus').className='sync-state offline';$('syncStatus').textContent='ได้รับข้อมูลจากชีตไม่ถูกต้อง';return;}
+    if(!data||data.ok!==true||!Array.isArray(data.reports)){finish();pollFails++;$('syncStatus').className='sync-state offline';$('syncStatus').textContent='ข้อมูลที่ได้รับใช้ไม่ได้ แสดงข้อมูลในเครื่องแทน แล้วกดลองใหม่';dots();return;}
     cloudReports=data.reports.map(normalizeReport).filter(r=>r&&Date.now()-r.t<1.5*DAY);invalidate();cloudReady=true;lastSyncAt=Date.now();pollFails=0;
     if(Array.isArray(data.locations)) applyLocations(data.locations);
     const cloudIds=new Set(cloudReports.map(r=>r.id));
@@ -1051,10 +1056,10 @@ function syncFromSheet(force){
     $('syncStatus').className='sync-state online';
     $('syncStatus').textContent='เชื่อมต่อแล้ว อัปเดต '+new Date(lastSyncAt).toLocaleTimeString('th-TH');
     dots();render(cur);updateReportCount();
-    if(confirmedReport)setMessage('บันทึกรายงานลง Google Sheets สำเร็จแล้ว','ok');
-    Object.keys(pendingSentAt).forEach(id=>{if(Date.now()-pendingSentAt[id]>20000){delete pendingSentAt[id];pendingIds.delete(id);if($('msg').textContent.includes('กำลังส่ง'))setMessage('ยังไม่พบรายงานใน Google Sheets · ตรวจสอบ Executions ของ Apps Script','err');}});
+    if(confirmedReport)setMessage('บันทึกรายงานแล้ว ถ้าส่งผิด รอ 1 นาทีแล้วส่งสถานะที่ถูกต้องอีกครั้ง','ok');
+    Object.keys(pendingSentAt).forEach(id=>{if(Date.now()-pendingSentAt[id]>20000){delete pendingSentAt[id];pendingIds.delete(id);if($('msg').textContent.includes('กำลังบันทึก')||$('msg').textContent.includes('กำลังส่ง'))setMessage('ส่งรายงานแล้ว แต่ระบบยังไม่ยืนยัน ถ้ารายการไม่ขึ้น ให้รอ 1 นาทีแล้วส่งใหม่','err');}});
   };
-  script.onerror=()=>{clearTimeout(timeout);finish();pollFails++;$('syncStatus').className='sync-state offline';$('syncStatus').textContent='เชื่อมต่อชีตไม่สำเร็จ · [รหัส E] เบราว์เซอร์โหลดสคริปต์จาก Google ไม่ได้';};
+  script.onerror=()=>{clearTimeout(timeout);finish();pollFails++;$('syncStatus').className='sync-state offline';$('syncStatus').textContent='เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วกดลองใหม่';dots();};
   window.addEventListener('error',function onErr(ev){if(ev&&ev.filename&&ev.filename.indexOf('script.google')>=0){window.removeEventListener('error',onErr);}},{once:true});
   script.src=SHEETS_WEB_APP_URL+(SHEETS_WEB_APP_URL.includes('?')?'&':'?')+'action=list&since='+(Date.now()-1.5*DAY)+'&callback='+callback+'&_='+Date.now();
   document.head.appendChild(script);
@@ -1064,27 +1069,36 @@ function submitReport(){
   const selectedPorts=[...document.querySelectorAll('input[name="portzone"]:checked')].map(el=>el.value);
   let reports=[];
   const reportValue=input=>{const text=input.value.trim(),number=Number(text);return text!==''&&Number.isInteger(number)&&number>=0?number:text;};
+  const problems=[];
+  document.querySelectorAll('#reportAnchor .field-error').forEach(n=>n.remove());
+  document.querySelectorAll('#reportAnchor .is-invalid').forEach(n=>{n.classList.remove('is-invalid');n.removeAttribute('aria-invalid');});
+  const flag=(el,text)=>{if(!el)return;el.classList.add('is-invalid');el.setAttribute('aria-invalid','true');if(!el.matches('input,select,textarea,button'))el.tabIndex=-1;const host=el.closest('label')||el;const note=document.createElement('p');note.className='field-error';note.setAttribute('role','alert');note.textContent=text;host.insertAdjacentElement('afterend',note);problems.push(el.matches('input,select,textarea')?el:(host.querySelector('input,select,textarea')||el));};
   if(selectedPorts.length){
-    const invalid=selectedPorts.find(zone=>{
+    selectedPorts.forEach(zone=>{
       const card=$('portReportFields').querySelector('.port-report-zone[data-zone="'+zone+'"]');
-      if(!card)return true;
-      const status=card.querySelector('[data-field="status"]').value;
-      if(!LABEL[status]){setMessage('กรุณาเลือกสถานะโซน '+zone,'err');card.querySelector('[data-field="status"]').focus();return true;}
+      if(!card){flag($('portZonePicker'),'ไม่พบแบบฟอร์มของโซน '+zone);return;}
+      const status=card.querySelector('[data-field="status"]');
+      if(!LABEL[status.value])flag(status,'กรุณาเลือกสถานะโซน '+zone);
       for(const type of ['heavy','empty']){
         const hasQueue=card.querySelector('[data-field="'+type+'Queue"]').value==='yes';
         if(!hasQueue)continue;
         for(const field of [type+'Trucks',type+'Rows']){
           const input=card.querySelector('[data-field="'+field+'"]');
-          if(input.value.trim()===''){setMessage('กรุณากรอกจำนวนคันและจำนวนแถวของโซนนอกท่า '+zone,'err');input.focus();return true;}
+          const raw=input.value.trim();
+          const name=field.endsWith('Trucks')?'จำนวนคัน':'จำนวนแถว';
+          if(raw==='')flag(input,'กรุณากรอก'+name+'ของโซน '+zone+' เป็นจำนวนเต็ม');
+          else if(!/^\d+$/.test(raw))flag(input,name+'ของโซน '+zone+' ต้องเป็นจำนวนเต็ม เช่น 0 หรือ 12');
         }
       }
-      for(const field of ['insideQueue','vessels']){
-        const input=card.querySelector('[data-field="'+field+'"]');
-        if(input.value.trim()===''){setMessage(field==='insideQueue'?'กรุณากรอกจำนวนคิวรถในท่า '+zone:'กรุณากรอกจำนวนเรือ/สาย '+zone,'err');input.focus();return true;}
-      }
-      return false;
+      const inside=card.querySelector('[data-field="insideQueue"]');
+      const insideRaw=inside.value.trim();
+      if(insideRaw==='')flag(inside,'กรุณากรอกจำนวนคิวรถในท่าของโซน '+zone+' เป็นจำนวนเต็ม เช่น 0');
+      else if(!/^\d+$/.test(insideRaw))flag(inside,'จำนวนคิวรถในท่าของโซน '+zone+' ต้องเป็นจำนวนเต็ม 0 ขึ้นไป');
+      const vessels=card.querySelector('[data-field="vessels"]');
+      const vesselRaw=vessels.value.trim();
+      if(vesselRaw!==''&&!/^\d+$/.test(vesselRaw))flag(vessels,'จำนวนเรือ/สายของโซน '+zone+' ต้องเป็นจำนวนเต็ม 0 ขึ้นไป หรือเว้นว่างไว้');
     });
-    if(invalid)return;
+    if(problems.length){setMessage('กรุณาแก้ '+problems.length+' จุดที่ทำเครื่องหมายไว้','err');problems[0].focus();return;}
     reports=selectedPorts.map(zone=>{
       const card=$('portReportFields').querySelector('.port-report-zone[data-zone="'+zone+'"]');
       const value=field=>card.querySelector('[data-field="'+field+'"]');
@@ -1093,27 +1107,30 @@ function submitReport(){
         return {hasQueue,truckCount:hasQueue?reportValue(value(type+'Trucks')):null,rowCount:hasQueue?reportValue(value(type+'Rows')):null};
       };
       const portNote=value('portNote').value.trim();
-      const details={outsideQueue:{heavy:queue('heavy'),empty:queue('empty')},insideQueueCount:reportValue(value('insideQueue')),vesselOperationsCount:reportValue(value('vessels')),portNote};
+      const details={outsideQueue:{heavy:queue('heavy'),empty:queue('empty')},insideQueueCount:reportValue(value('insideQueue')),vesselOperationsCount:(value('vessels').value.trim()===''?null:reportValue(value('vessels'))),portNote};
       const queueNote=type=>{const item=details.outsideQueue[type];return item.hasQueue?item.truckCount+' คัน '+item.rowCount+' แถว':'ไม่มีคิว';};
-      const note=['คิวนอกท่า: หางหนัก '+queueNote('heavy')+', หางเปล่า '+queueNote('empty'),'คิวรถในท่า: '+details.insideQueueCount+' คิว','การปฏิบัติงานเรือ: '+details.vesselOperationsCount+' สาย',portNote?'หมายเหตุ: '+portNote:''].filter(Boolean).join(' | ');
+      const note=['คิวนอกท่า: หางหนัก '+queueNote('heavy')+', หางเปล่า '+queueNote('empty'),'คิวรถในท่า: '+details.insideQueueCount+' คิว',details.vesselOperationsCount==null?'':'การปฏิบัติงานเรือ: '+details.vesselOperationsCount+' สาย',portNote?'หมายเหตุ: '+portNote:''].filter(Boolean).join(' | ');
       return {id:makeId(),category:'port',zone,facility:labelOf(zone),status:value('status').value,wait:null,note,details,t:Date.now()};
     });
   }else{
     const zone=$('rzone').value,st=document.querySelector('input[name="st"]:checked');
-    if(!zone){setMessage('กรุณาเลือกโซนท่าเรือหรือลานตู้ก่อนรายงาน','err');return;}
-    if(!st){setMessage('กรุณาเลือกสถานะรถ','err');return;}
+    if(!zone)flag($('rzone')||$('portZonePicker'),'กรุณาเลือกลานตู้ หรือติ๊กโซนท่าเรือด้านบน');
+    if(!st)flag(document.querySelector('#sharedStatusPicker .opts')||document.querySelector('#reportAnchor .opts'),'กรุณาเลือกสถานะรถ');
+    if(problems.length){setMessage('กรุณาแก้ '+problems.length+' จุดที่ทำเครื่องหมายไว้','err');problems[0].focus();return;}
     reports=[{id:makeId(),category:categoryOf(zone),zone,facility:labelOf(zone),status:st.value,wait:null,note:$('rnote').value.trim().slice(0,140),t:Date.now()}];
   }
   for(const report of reports){
-    if(readLocal().some(r=>r.zone===report.zone&&Date.now()-r.t<60000)){setMessage('คุณเพิ่งรายงานโซน '+report.zone+' ไปเมื่อสักครู่ กรุณารอ 1 นาทีแล้วลองใหม่','err');return;}
+    if(readLocal().some(r=>r.zone===report.zone&&Date.now()-r.t<60000)){setMessage('คุณเพิ่งรายงาน '+(report.facility||report.zone)+' ไปเมื่อสักครู่ กรุณารอ 1 นาทีแล้วลองใหม่','err');return;}
   }
+  const pendingReports=typeof reports!=='undefined'?reports:[report];
+  if(window.yardthGate&&!window.__yardthPass){window.yardthGate(pendingReports,function(){window.__yardthPass=true;try{submitReport();}finally{window.__yardthPass=false;}});return;}
   const local=readLocal();local.push(...reports);
   if(!writeLocal(local)){setMessage('พื้นที่จัดเก็บในเบราว์เซอร์เต็ม ไม่สามารถบันทึกรายงานได้','err');return;}
   document.querySelectorAll('input[name="st"]').forEach(el=>el.checked=false);
   document.querySelectorAll('input[name="portzone"]').forEach(el=>{el.checked=false;});
   $('rzone').disabled=false;$('rzone').value='';$('rnote').value='';portReportDrafts.clear();updateManualStatusControls();
   reports.forEach(report=>{if(SHEETS_WEB_APP_URL)sendToSheets(report);});
-  setMessage(reports.length>1?'รับรายงาน '+reports.length+' โซนแล้ว · สรุปข้อมูลกำลังอัปเดต':'รับรายงานโซน '+reports[0].zone+' แล้ว · สรุปข้อมูลกำลังอัปเดต','ok');
+  setMessage((reports.length>1?'รับรายงาน '+reports.length+' โซนแล้ว · กำลังบันทึก':'รับรายงาน '+ (reports[0].facility||reports[0].zone) +' แล้ว · กำลังบันทึก')+' · ถ้าส่งผิด รอ 1 นาทีแล้วส่งสถานะที่ถูกต้องอีกครั้ง','ok');
   dots();render(reports[0].zone);updateReportCount();markSent();goSummary(reports[0].zone);
 }
 
@@ -1154,5 +1171,6 @@ setInterval(()=>{dots();render(cur);},60000);
 schedulePoll();
 </script>
 <script src="site-header.js"></script>
+<script src="ux.js"></script>
 </body>
 </html>
