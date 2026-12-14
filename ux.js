@@ -57,6 +57,9 @@
   const path = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   const here = name => {
     const file = name.split('?')[0].toLowerCase();
+    const wantsStaff = (name.split('?')[1] || '').indexOf('mode=staff') >= 0;
+    const onStaff = new URLSearchParams(location.search).get('mode') === 'staff';
+    if (file === 'yardth_report.html' && wantsStaff !== onStaff) return false;
     if (file === path) return true;
     if ((path === 'index.html' || path === '') && file === 'truckport_status_updated.html') return true;
     if (path === 'truckport_status_updated.html' && (file === 'index.html' || file === 'truckport_status_updated.html')) return true;
@@ -70,7 +73,7 @@
   help.className = 'ux-modal';
   help.id = 'uxHelp';
   help.hidden = true;
-  help.innerHTML = '<div class="ux-modal-box" role="dialog" aria-modal="true" aria-labelledby="uxHelpTitle"><h2 id="uxHelpTitle">วิธีใช้</h2><ul><li>สีบนแผนผัง: แดงลายทแยงคือหนาแน่น, เหลืองลายตรงคือปานกลาง, เขียวคือคล่องตัว, เทาคือยังไม่มีรายงานใน 3 ชั่วโมง</li><li>สถานะมาจากคนขับที่ช่วยกันรายงาน ใช้ประกอบการเดินทาง และควรโทรยืนยันก่อนออกเดินทาง</li><li>รายงานที่เก่ากว่า 3 ชั่วโมงจะไม่ถูกใช้เป็นสถานะปัจจุบัน</li><li>หน้ารายงานเลือกอย่างใดอย่างหนึ่ง: ติ๊กโซนท่าเรือ หรือเลือกลานตู้ แล้วตรวจรายการในหน้าต่างยืนยันก่อนส่ง</li><li>ถ้าส่งผิด รอ 1 นาที แล้วส่งสถานะที่ถูกต้องอีกครั้ง ระบบใช้รายงานล่าสุดของจุดนั้น</li><li>รหัสศุลกากรกด “คัดลอก” ได้ ทั้งฝั่งนำเข้า (Discharge) และฝั่งส่งออก (Load)</li><li>แป้นพิมพ์: <span class="kbd">/</span> ไปช่องค้นหา, <span class="kbd">?</span> เปิดวิธีใช้นี้, <span class="kbd">Esc</span> ปิดหน้าต่าง, <span class="kbd">Enter</span> เปิดแถวในตาราง</li></ul><div class="ux-actions"><button type="button" class="btn" id="uxHelpClose">ปิด</button></div></div>';
+  help.innerHTML = '<div class="ux-modal-box" role="dialog" aria-modal="true" aria-labelledby="uxHelpTitle"><h2 id="uxHelpTitle">วิธีใช้</h2><ul><li>สีบนแผนผัง: แดงลายทแยงคือหนาแน่น, เหลืองลายตรงคือปานกลาง, เขียวคือคล่องตัว, เทาคือยังไม่มีรายงานใน 3 ชั่วโมง</li><li>สถานะมาจากคนขับที่ช่วยกันรายงาน ใช้ประกอบการเดินทาง และควรโทรยืนยันก่อนออกเดินทาง</li><li>รายงานที่เก่ากว่า 3 ชั่วโมงจะไม่ถูกใช้เป็นสถานะปัจจุบัน</li><li>หน้ารายงานมีสองทาง: คนขับแตะโซนแล้วแตะสถานะ หรือเจ้าหน้าที่วางข้อความจากไลน์ ตรวจตาราง แล้วยืนยันก่อนเผยแพร่</li><li>ถ้าคนขับส่งผิด รอ 1 นาที แล้วส่งสถานะที่ถูกต้องอีกครั้ง ระบบใช้รายงานล่าสุดของจุดนั้น และถ้ารายงานเจ้าหน้าที่มาใกล้กันจะใช้ของเจ้าหน้าที่</li><li>รหัสศุลกากรกด “คัดลอก” ได้ ทั้งฝั่งนำเข้า (Discharge) และฝั่งส่งออก (Load)</li><li>แป้นพิมพ์: <span class="kbd">/</span> ไปช่องค้นหา, <span class="kbd">?</span> เปิดวิธีใช้นี้, <span class="kbd">Esc</span> ปิดหน้าต่าง, <span class="kbd">Enter</span> เปิดแถวในตาราง</li></ul><div class="ux-actions"><button type="button" class="btn" id="uxHelpClose">ปิด</button></div></div>';
   document.body.appendChild(help);
 
   const confirmBox = document.createElement('div');
@@ -302,12 +305,12 @@
   if (send && !send.getAttribute('type')) send.type = 'button';
 
   const zonePicker = $('portZonePicker');
-  if (zonePicker) {
+  if (zonePicker && !$('reportModes')) {
     zonePicker.setAttribute('role', 'group');
     zonePicker.setAttribute('aria-label', 'เลือกโซนท่าเรือแหลมฉบัง เลือกได้หลายโซน');
   }
 
-  if (page === 'report' && $('portZonePicker')) {
+  if (page === 'report' && $('portZonePicker') && !$('reportModes')) {
     const hint = document.createElement('p');
     hint.className = 'field-hint';
     hint.id = 'reportModeHint';
