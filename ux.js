@@ -256,6 +256,25 @@
   const reportFields = $('portReportFields');
   if (reportFields) new MutationObserver(() => bindCounters(reportFields)).observe(reportFields, {childList:true, subtree:true});
 
+  document.addEventListener('input', event => {
+    const field = event.target;
+    if (!field.classList || !field.classList.contains('is-invalid')) return;
+    field.classList.remove('is-invalid');
+    field.removeAttribute('aria-invalid');
+    const host = field.closest('label') || field;
+    const error = host.nextElementSibling;
+    if (error && error.classList.contains('field-error')) error.remove();
+  });
+  document.addEventListener('change', event => {
+    const field = event.target;
+    if (!field.classList || !field.classList.contains('is-invalid')) return;
+    field.classList.remove('is-invalid');
+    field.removeAttribute('aria-invalid');
+    const host = field.closest('label') || field;
+    const error = host.nextElementSibling;
+    if (error && error.classList.contains('field-error')) error.remove();
+  });
+
   document.addEventListener('click', async event => {
     const button = event.target.closest && event.target.closest('[data-copy]');
     if (!button) return;
@@ -281,6 +300,12 @@
   }
   const send = $('send');
   if (send && !send.getAttribute('type')) send.type = 'button';
+
+  const zonePicker = $('portZonePicker');
+  if (zonePicker) {
+    zonePicker.setAttribute('role', 'group');
+    zonePicker.setAttribute('aria-label', 'เลือกโซนท่าเรือแหลมฉบัง เลือกได้หลายโซน');
+  }
 
   if (page === 'report' && $('portZonePicker')) {
     const hint = document.createElement('p');
@@ -339,6 +364,12 @@
       select.addEventListener('change', () => { if (typeof render === 'function') render(select.value); });
       wrap.appendChild(select);
       head.appendChild(wrap);
+      const requested = new URLSearchParams(location.search).get('zone');
+      if (requested && typeof render === 'function') {
+        const shown = (document.getElementById('selBig')?.textContent || '').trim();
+        if (shown !== requested) render(requested);
+        if ([...select.options].some(option => option.value === requested)) select.value = requested;
+      }
       if (typeof render === 'function') {
         const original = render;
         window.render = function (zone) {

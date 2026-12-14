@@ -374,6 +374,7 @@ main{max-width:1280px;padding:26px 28px 48px}
 }
 body.home-page main>.content-heading,body.home-page #portSystem,body.home-page #portDashboard,body.home-page #icdDashboard,body.home-page #latestNews,body.home-page #reportAnchor,body.home-page #icdDepots,body.home-page #customsCodes{display:none!important}
 </style>
+<link rel="icon" href="favicon.ico" sizes="16x16">
 <link rel="stylesheet" href="ux.css">
 </head>
 <body class="home-page">
@@ -403,7 +404,7 @@ body.home-page main>.content-heading,body.home-page #portSystem,body.home-page #
     <div class="hero-kicker">LAEM CHABANG · THAILAND</div>
     <h1>ข้อมูลท่าเรือและลานตู้<br>เพื่อการขนส่งที่คล่องตัว</h1>
     <p>ติดตามสถานการณ์รถ ค้นหาลานตู้ และวางแผนการเดินทางจากข้อมูลล่าสุด</p>
-    <form class="quick-search" id="quickSearchForm">
+    <form class="quick-search" id="quickSearchForm" action="#" method="get" onsubmit="event.preventDefault()">
       <input id="quickSearchInput" type="search" placeholder="ค้นหาโซนท่าเรือ ลานตู้ หรือรหัสสถานที่" aria-label="ค้นหาสถานการณ์">
       <select id="quickSearchType" aria-label="ประเภทการค้นหา">
         <option value="port">ท่าเรือ</option><option value="icd">ลานตู้</option><option value="customs">ศุลกากร</option>
@@ -465,10 +466,10 @@ body.home-page main>.content-heading,body.home-page #portSystem,body.home-page #
 <div class="report" id="reportAnchor">
   <section class="card">
     <div class="report-heading"><h2>รายงานสถานการณ์รถ</h2><div class="muted">คนขับช่วยกันรายงาน ใช้ได้ทั้งท่าเรือและลานตู้</div></div>
-    <div class="report-today"><div class="today-head"><b>รายงานวันนี้</b><strong id="reportCount">0</strong></div></div>
+    <div class="report-today"><div class="today-head"><b>รายงานวันนี้</b><strong id="reportCount" title="จำนวนรายงานที่ส่งเข้าระบบแล้ววันนี้ ไม่นับแบบฟอร์มที่ยังไม่กดส่ง">…</strong></div></div>
     <label for="rzone">จุดที่รายงาน</label><select id="rzone"></select>
     <label>สถานะตอนนี้</label>
-    <div class="opts"><label><input type="radio" name="st" value="clear"><span><i class="dot clear"></i>คล่องตัว</span></label><label><input type="radio" name="st" value="busy"><span><i class="dot busy"></i>ปานกลาง</span></label><label><input type="radio" name="st" value="jam"><span><i class="dot jam"></i>หนาแน่น</span></label></div>
+    <div class="opts"><label><input type="radio" name="st" value="clear" aria-label="คล่องตัว"><span><i class="dot clear"></i>คล่องตัว</span></label><label><input type="radio" name="st" value="busy" aria-label="ปานกลาง"><span><i class="dot busy"></i>ปานกลาง</span></label><label><input type="radio" name="st" value="jam" aria-label="หนาแน่น"><span><i class="dot jam"></i>หนาแน่น</span></label></div>
     <label for="rwait">เวลารอโดยประมาณ</label>
     <div class="waitrow"><input id="rwait" type="number" min="0" step="any" inputmode="decimal" placeholder="เช่น 45"><div class="opts unit"><label><input type="radio" name="unit" value="min" checked><span>นาที</span></label><label><input type="radio" name="unit" value="hr"><span>ชั่วโมง</span></label></div></div>
     <label for="rnote">หมายเหตุ (ไม่บังคับ)</label><input id="rnote" maxlength="140" placeholder="เช่น คิวยาวถึงแยกหน้าประตู / ช่องรับตู้เต็ม">
@@ -511,8 +512,6 @@ body.home-page main>.content-heading,body.home-page #portSystem,body.home-page #
 
 <div class="muted" style="text-align:center;margin:18px 0"><span class="sync-state pending" id="syncStatus" role="status" aria-live="polite">กำลังโหลดข้อมูลล่าสุด…</span><button type="button" class="sync-retry" id="syncRetry" hidden>ลองใหม่</button></div>
 </main>
-<!-- เก็บ data.js เดิมไว้ได้ หากเว็บไซต์เดิมใช้ไฟล์นี้เก็บรายละเอียดโซนท่าเรือ -->
-<script src="data.js"></script>
 <script>
 'use strict';
 
@@ -671,7 +670,7 @@ function render(z){
   if(!ALL_ZONES.includes(z))z='A0';
   cur=z;
   if(!isICD(z))curP=z;
-  $('rzone').value=z;
+  if($('rzone')&&[...$('rzone').options].some(o=>o.value===z))$('rzone').value=z;
   document.querySelectorAll('.zone').forEach(b=>b.classList.toggle('sel',b.dataset.zone===curP));
   renderPanel(curP,'');
   if(!$('depotModal').hidden&&curM)renderPanel(curM,'M');
@@ -794,7 +793,7 @@ function renderDepots(){
     $('depotHead').textContent=zs.length?'ลานที่มีรายงานใน 24 ชั่วโมง ('+zs.length+' ลาน) · กด “แสดงลานตู้ทั้งหมด” เพื่อดูทุกลาน':'ยังไม่มีลานที่มีรายงานใน 24 ชั่วโมง · กด “แสดงลานตู้ทั้งหมด” หรือพิมพ์ค้นหาชื่อลาน';
   }
   box.innerHTML=zs.slice(0,depotShown).map(depotCard).join('');
-  const more=$('depotMore');more.hidden=zs.length<=depotShown;more.textContent='แสดงเพิ่ม (อีก '+(zs.length-depotShown)+' ลาน)';
+  const more=$('depotMore');if(more){const rest=Math.max(0,zs.length-depotShown);more.hidden=rest===0;more.textContent=rest?'แสดงเพิ่ม (อีก '+rest+' ลาน)':'';}
   $('depotAll').textContent=depotShowAll?'แสดงเฉพาะลานที่มีรายงาน':'แสดงลานตู้ทั้งหมด';
 }
 
@@ -952,8 +951,11 @@ function applyLocations(rows){
 }
 function updateReportCount(){
   const now=new Date();const start=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
-  const count=(cloudReady?cloudReports:[]).filter(r=>r.t>=start&&r.t<=Date.now()).length;
-  if($('reportCount')){const pending=$('syncStatus')&&$('syncStatus').classList.contains('pending')&&!cloudReady;$('reportCount').textContent=pending?'…':String(count);}
+  const count=(cloudReady?cloudReports:[]).filter(r=>r&&r.id&&r.status&&Number.isFinite(Number(r.t))&&Number(r.t)>=start&&Number(r.t)<=Date.now()).length;
+  const el=$('reportCount');if(!el)return;
+  const pending=$('syncStatus')&&$('syncStatus').classList.contains('pending')&&!cloudReady;
+  el.textContent=pending?'…':String(count);
+  el.title='จำนวนรายงานที่ส่งเข้าระบบแล้ววันนี้ ไม่นับแบบฟอร์มที่ยังไม่กดส่ง';
 }
 let sendTimer=null;
 function markSent(){
