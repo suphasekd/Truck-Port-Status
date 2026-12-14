@@ -50,6 +50,43 @@ body[data-page] .summary::before{content:"สถานะรถตอนนี�
 .ux-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 .ux-actions .btn{width:auto}
 .kbd{display:inline-block;padding:0 5px;border:1px solid #dce3e9;border-radius:3px;background:#f5f7f9;font-family:inherit;font-size:12px}
+.report-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
+.report-mode{min-height:48px;padding:10px 8px;border:1px solid #c8d8e8;border-radius:8px;background:#fff;color:#173d5e;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.report-mode[aria-selected="true"]{background:#173d5e;color:#fff;border-color:#173d5e}
+.place-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
+.place-switch button{min-height:48px;border:1px solid #c8d8e8;border-radius:8px;background:#fff;color:#173d5e;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.place-switch button[aria-pressed="true"]{background:#eef4ff;border:2px solid #173d5e}
+.quick-zones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.quick-zones label{min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;border:1px solid #c8d8e8;border-radius:8px;background:#fff;cursor:pointer}
+.quick-zones input{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;border:0!important}
+.quick-zones .zcode{font-weight:800;font-size:16px;line-height:1.1;color:#173d5e}
+.quick-zones .zname,.staff-table .zname{font-size:11px;font-weight:600;color:#617284;line-height:1.2;text-align:center}
+.quick-zones label:has(input:checked){border:2px solid #173d5e;background:#eef4ff}
+.quick-status label{min-height:56px;font-size:16px;font-weight:700}
+#driverPanel #send,#staffParse,#staffPublish,#moreDetails,#staffConfirmGo,#staffConfirmBack{min-height:52px}
+#moreDetails{width:100%;margin-top:10px}
+#depotZonePicker select,#staffText,#staffDate,#staffTime{min-height:48px;font-size:16px}
+#staffText{min-height:220px}
+#extraDetails{margin-top:8px}
+.staff-when{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.staff-table-wrap{overflow-x:auto;margin-top:12px}
+.staff-table{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
+.staff-table th,.staff-table td{border-bottom:1px solid #dce3e9;padding:8px;vertical-align:top;text-align:left}
+.staff-table tr.is-partial{background:#fff8e8}
+.staff-table input,.staff-table select,.staff-table textarea{min-height:40px}
+.lane-edit{display:grid;gap:4px;margin:0 0 8px}
+.lane-label{font-weight:700}
+.staff-extra{margin-top:8px}
+.unparsed-box{background:#fff4d6;border-left:4px solid #c48a00;padding:8px 10px;margin:8px 0}
+.unparsed-box ul{margin:6px 0 0;padding-left:18px}
+.staff-badge{display:inline-flex;align-items:center;min-height:24px;padding:2px 8px;border-radius:999px;background:#e7f0ea;color:#0f6b3a;font-size:12px;font-weight:700}
+.visually-hidden{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;border:0!important}
+button.go:disabled{opacity:.55;cursor:not-allowed}
+#staffConfirm .ux-modal-box{width:min(640px,100%)}
+@media(max-width:600px){
+  .quick-zones{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .staff-when{grid-template-columns:1fr}
+}
 @media(max-width:600px){
   .help-toggle{display:none}
   .header-home,.header-report{max-width:none}
